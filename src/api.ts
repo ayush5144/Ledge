@@ -69,6 +69,17 @@ export interface Settings {
   confirmDelete: boolean;
   spellcheck: boolean;
   showInlineTitle: boolean;
+  deleteTo: "ledge" | "system";
+  trashDays: number;
+}
+
+export interface TrashItem {
+  id: string;
+  name: string;
+  originalPath: string;
+  deletedAt: number;
+  isDir: boolean;
+  noteCount: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -84,6 +95,8 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmDelete: true,
   spellcheck: false,
   showInlineTitle: true,
+  deleteTo: "ledge",
+  trashDays: 30,
 };
 
 export const api = {
@@ -104,7 +117,10 @@ export const api = {
   createFolder: (dir: string, name: string) => invoke<string>("create_folder", { dir, name }),
   renamePath: (path: string, newName: string) => invoke<string>("rename_path", { path, newName }),
   movePath: (path: string, toDir: string) => invoke<string>("move_path", { path, toDir }),
-  deletePath: (path: string) => invoke<void>("delete_path", { path }),
+  deletePath: (path: string) => invoke<TrashItem | null>("delete_path", { path }),
+  listTrash: () => invoke<TrashItem[]>("list_trash"),
+  restoreTrash: (id: string) => invoke<string>("restore_trash", { id }),
+  purgeTrash: (id?: string) => invoke<number>("purge_trash", { id: id ?? null }),
   noteList: () => invoke<NoteMeta[]>("note_list"),
   search: (query: string, limit?: number) => invoke<SearchHit[]>("search", { query, limit }),
   backlinks: (path: string) => invoke<Backlink[]>("backlinks", { path }),

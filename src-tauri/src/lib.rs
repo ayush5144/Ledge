@@ -1,6 +1,7 @@
 mod index;
 mod menu;
 mod parse;
+mod trash;
 mod vault;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -28,6 +29,9 @@ pub fn run() {
             vault::rename_path,
             vault::move_path,
             vault::delete_path,
+            vault::list_trash,
+            vault::restore_trash,
+            vault::purge_trash,
             vault::import_files,
             vault::restore_note,
             vault::note_list,

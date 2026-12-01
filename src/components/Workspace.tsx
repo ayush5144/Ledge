@@ -6,6 +6,7 @@ import { ContextMenu, MenuItem } from "./ContextMenu";
 import { EditorPane } from "./EditorPane";
 import { GraphView } from "./GraphView";
 import { Icon } from "./Icons";
+import { TrashView } from "./TrashView";
 
 const TAB_MIME = "text/ledge-tab";
 const PATH_MIME = "text/ledge-path";
@@ -74,6 +75,7 @@ function SplitView({ split, pos }: { split: Split; pos: Position }) {
 
 function tabTitle(tab: Tab) {
   if (tab.kind === "graph") return "Graph view";
+  if (tab.kind === "trash") return "Trash";
   if (tab.kind === "empty" || !tab.path) return "New tab";
   return titleOf(tab.path);
 }
@@ -149,6 +151,8 @@ function PaneView({ pane, pos }: { pane: Pane; pos: Position }) {
           <EditorPane paneId={pane.id} path={tab.path} />
         ) : tab.kind === "graph" ? (
           <GraphView />
+        ) : tab.kind === "trash" ? (
+          <TrashView />
         ) : (
           <EmptyTab />
         )}
@@ -254,6 +258,7 @@ function TabBar({ pane, pos }: { pane: Pane; pos: Position }) {
             onContextMenu={(e) => tabMenu(e, t)}
           >
             {t.kind === "graph" && <Icon.Graph className="tab-icon" />}
+            {t.kind === "trash" && <Icon.Trash className="tab-icon" />}
             <span className="tab-title">{tabTitle(t)}</span>
             {t.pinned ? (
               <Icon.Pin className="tab-pin" />
@@ -336,8 +341,8 @@ function PaneHeader({ pane, tab }: { pane: Pane; tab: Tab }) {
         <Icon.Forward />
       </button>
       <div className="crumbs">
-        {tab.kind === "graph" ? (
-          <b>Graph view</b>
+        {tab.kind === "graph" || tab.kind === "trash" ? (
+          <b>{tab.kind === "graph" ? "Graph view" : "Trash"}</b>
         ) : parts ? (
           <>
             {parts.slice(0, -1).map((p, i) => (

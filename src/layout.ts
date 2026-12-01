@@ -1,7 +1,7 @@
 // Workspace layout: a tree of splits whose leaves are panes, each holding tabs.
 // Everything here is pure (no React, no store) so it is easy to test.
 
-export type TabKind = "note" | "graph" | "empty";
+export type TabKind = "note" | "graph" | "trash" | "empty";
 
 export interface Tab {
   id: string;

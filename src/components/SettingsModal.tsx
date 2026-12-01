@@ -107,7 +107,7 @@ export function SettingsModal() {
                   </div>
                 </Row>
               )}
-              <Row title="Confirm before deleting notes" desc="Folders always ask. Deleted items go to the system Trash.">
+              <Row title="Confirm before deleting notes" desc="Folders always ask.">
                 <Toggle value={settings.confirmDelete} onChange={(confirmDelete) => set({ confirmDelete })} />
               </Row>
             </>
@@ -200,6 +200,30 @@ export function SettingsModal() {
                   onChange={(newNoteLocation) => set({ newNoteLocation })}
                 />
               </Row>
+              <Row title="Deleted files go to" desc="Ledge Trash keeps them inside the shelf (in .ledge/trash) so you can restore them.">
+                <Select
+                  value={settings.deleteTo}
+                  options={[
+                    ["ledge", "Ledge Trash"],
+                    ["system", "System Trash"],
+                  ]}
+                  onChange={(deleteTo) => set({ deleteTo })}
+                />
+              </Row>
+              {settings.deleteTo === "ledge" && (
+                <Row title="Empty Ledge Trash after" desc="Older items are removed when the shelf is opened.">
+                  <Select
+                    value={String(settings.trashDays)}
+                    options={[
+                      ["7", "7 days"],
+                      ["30", "30 days"],
+                      ["90", "90 days"],
+                      ["0", "Never"],
+                    ]}
+                    onChange={(v) => set({ trashDays: Number(v) })}
+                  />
+                </Row>
+              )}
               {settings.newNoteLocation === "folder" && (
                 <Row title="Folder for new notes" desc="Path inside the shelf, e.g. Inbox">
                   <input

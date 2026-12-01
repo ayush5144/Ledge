@@ -34,7 +34,7 @@ export function Welcome() {
   return (
     <div className="welcome" data-tauri-drag-region>
       <div className="welcome-card">
-        <Icon.Logo className="welcome-logo" />
+        <img src="/icon.png" alt="" className="welcome-logo" />
         <h1>Ledge</h1>
         <p>Your notes as plain Markdown files, in a folder you own.</p>
         <div className="welcome-actions">

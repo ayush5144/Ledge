@@ -65,6 +65,7 @@ function emit(event: string, payload: unknown) {
   for (const cb of listeners.values()) cb({ event, payload, id: 0 });
 }
 
+const trash: { item: Record<string, unknown> & { id: string; originalPath: string; isDir: boolean }; moved: [string, { content: string; mtime: number }][] }[] = [];
 let settings: Record<string, unknown> = JSON.parse(localStorage.getItem("mock:settings") ?? "{}");
 
 const handlers: Record<string, (a: any) => unknown> = {
@@ -139,8 +140,29 @@ const handlers: Record<string, (a: any) => unknown> = {
     return next;
   },
   delete_path: ({ path }) => {
-    for (const k of [...notes.keys()]) if (k === path || k.startsWith(path + "/")) notes.delete(k);
-    folders.delete(path);
+    const moved: [string, { content: string; mtime: number }][] = [];
+    for (const [k, v] of [...notes]) if (k === path || k.startsWith(path + "/")) {
+      moved.push([k, v]);
+      notes.delete(k);
+    }
+    const isDir = folders.delete(path) || moved.some(([k]) => k !== path);
+    const item = { id: `${Date.now()}-${trash.length}`, name: path.split("/").pop()!, originalPath: path, deletedAt: Date.now(), isDir, noteCount: isDir ? moved.length : 0 };
+    trash.unshift({ item, moved });
+    return item;
+  },
+  list_trash: () => trash.map((t) => t.item),
+  restore_trash: ({ id }) => {
+    const t = trash.find((x) => x.item.id === id)!;
+    trash.splice(trash.indexOf(t), 1);
+    for (const [k, v] of t.moved) notes.set(k, v);
+    if (t.item.isDir) folders.add(t.item.originalPath);
+    return t.item.originalPath;
+  },
+  purge_trash: ({ id }) => {
+    const before = trash.length;
+    if (id) trash.splice(trash.findIndex((x) => x.item.id === id), 1);
+    else trash.length = 0;
+    return before - trash.length;
   },
   note_list: () => [...notes].map(([path, n]) => ({ path, title: title(path), mtime: n.mtime })),
   search: ({ query }) => {

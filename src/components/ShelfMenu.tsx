@@ -52,6 +52,9 @@ export function ShelfBar() {
         <span>{vault.name}</span>
         <Icon.ChevronUpDown className="updown" />
       </button>
+      <button className="icon-btn" title="Trash" onClick={() => useStore.getState().openTrash()}>
+        <Icon.Trash />
+      </button>
       <button
         className="icon-btn"
         title="Settings (⌘,)"

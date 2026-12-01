@@ -104,6 +104,7 @@ interface State {
   openNote: (path: string, target?: OpenTarget) => void;
   openLink: (target: string, fromPath?: string | null, where?: OpenTarget) => Promise<void>;
   toggleGraph: () => void;
+  openTrash: () => void;
   newTab: (paneId?: string) => void;
   closeTab: (tabId?: string) => void;
   closeOtherTabs: (tabId: string) => void;
@@ -375,6 +376,14 @@ export const useStore = create<State>((set, get) => {
       commit(updatePane(get().layout, pane.id, (p) => ({ ...p, tabs: [...p.tabs, t], activeTab: t.id }))!);
     },
 
+    openTrash: () => {
+      const pane = activePane();
+      const existing = pane.tabs.find((t) => t.kind === "trash");
+      if (existing) return get().activateTab(existing.id);
+      const t = makeTab("trash");
+      commit(updatePane(get().layout, pane.id, (p) => ({ ...p, tabs: [...p.tabs, t], activeTab: t.id }))!);
+    },
+
     newTab: (paneId) => {
       const id = paneId ?? activePane().id;
       const t = makeTab("empty");
@@ -523,15 +532,18 @@ export const useStore = create<State>((set, get) => {
       const isNote = /\.md$/i.test(path);
       const name = isNote ? titleOf(path) : path.split("/").pop()!;
       const childCount = isNote ? 0 : s.notes.filter((n) => n.path.startsWith(path + "/")).length;
+      const toLedge = s.settings.deleteTo === "ledge";
+      const where = toLedge ? "Ledge Trash" : "system Trash";
+      const kept = toLedge && s.settings.trashDays > 0 ? ` It’s kept there for ${s.settings.trashDays} days.` : "";
       // Folders always ask; notes ask unless turned off (they can be undone).
       if (!isNote || s.settings.confirmDelete) {
         const ok = await s.ask({
           title: isNote ? `Delete “${name}”?` : `Delete folder “${name}”?`,
           message: isNote
-            ? "The note will be moved to the Trash."
+            ? `The note will be moved to the ${where}.${kept}`
             : childCount
-              ? `The folder and its ${childCount} note${childCount === 1 ? "" : "s"} will be moved to the Trash.`
-              : "The folder will be moved to the Trash.",
+              ? `The folder and its ${childCount} note${childCount === 1 ? "" : "s"} will be moved to the ${where}.${kept}`
+              : `The folder will be moved to the ${where}.${kept}`,
           confirmLabel: "Move to Trash",
           danger: true,
           canSkip: isNote,
@@ -540,27 +552,22 @@ export const useStore = create<State>((set, get) => {
       }
       try {
         await editorBridge.flush();
-        const content = isNote ? await api.readNote(path).catch(() => null) : null;
-        await api.deletePath(path);
+        // For the system trash we can only undo notes, by keeping their text.
+        const content = !toLedge && isNote ? await api.readNote(path).catch(() => null) : null;
+        const item = await api.deletePath(path);
         set({ selected: null });
         await get().refresh(); // closes tabs that showed the deleted notes
-        get().toast(
-          `Moved “${name}” to the Trash`,
-          content !== null
-            ? {
-                label: "Undo",
-                run: async () => {
-                  try {
-                    await api.restoreNote(path, content);
-                    await get().refresh();
-                    get().openNote(path);
-                  } catch (e) {
-                    get().toast(String(e));
-                  }
-                },
-              }
-            : undefined,
-        );
+        const undo = async () => {
+          try {
+            const restored = item ? await api.restoreTrash(item.id) : (await api.restoreNote(path, content!), path);
+            await get().refresh();
+            if (/\.md$/i.test(restored)) get().openNote(restored);
+            else get().reveal(restored);
+          } catch (e) {
+            get().toast(String(e));
+          }
+        };
+        get().toast(`Moved “${name}” to the ${where}`, item || content !== null ? { label: "Undo", run: undo } : undefined);
       } catch (e) {
         get().toast(String(e));
       }

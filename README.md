@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.png" width="128" alt="Ledge icon"></p>
+
 # Ledge
 
 [![CI](https://github.com/ayush5144/Ledge/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush5144/Ledge/actions/workflows/ci.yml)
@@ -28,6 +30,7 @@ model, fully open source, with Notion-style database views on the roadmap.
 - **File tree** with drag and drop, sorting, keyboard navigation and Finder import
 - Picks up edits made outside Ledge (git, sync tools, other editors)
 - **Tabs and split panes**: split right or down, drag tabs between panes, layout remembered per shelf
+- **Trash** inside each shelf: restore deleted notes and folders; emptied automatically after 30 days (configurable)
 - Light and dark themes, adjustable fonts and line width, native macOS menus
 
 ## Shortcuts

@@ -227,6 +227,10 @@ pub struct Settings {
     pub confirm_delete: bool,
     pub spellcheck: bool,
     pub show_inline_title: bool,
+    /// "ledge" (the shelf's own trash) | "system" (macOS Trash / Recycle Bin)
+    pub delete_to: String,
+    /// Days to keep items in the Ledge Trash; 0 = forever.
+    pub trash_days: u32,
 }
 
 impl Default for Settings {
@@ -244,6 +248,8 @@ impl Default for Settings {
             confirm_delete: true,
             spellcheck: false,
             show_inline_title: true,
+            delete_to: "ledge".into(),
+            trash_days: 30,
         }
     }
 }
@@ -330,10 +336,14 @@ fn open_vault_inner(app: &AppHandle, state: &State<AppState>, path: &str) -> Res
     }
     let ledge = root.join(LEDGE_DIR);
     std::fs::create_dir_all(&ledge)?;
+    // Keep the cache and trash out of git.
     let gi = ledge.join(".gitignore");
-    if !gi.exists() {
-        std::fs::write(&gi, "cache/\n")?;
+    let current = std::fs::read_to_string(&gi).unwrap_or_default();
+    let missing: Vec<&str> = ["cache/", "trash/"].into_iter().filter(|l| !current.lines().any(|x| x == *l)).collect();
+    if !missing.is_empty() {
+        std::fs::write(&gi, format!("{current}{}\n", missing.join("\n")))?;
     }
+    let _ = crate::trash::purge_older_than(&root, load_config(app).settings.trash_days);
     let index = Arc::new(Mutex::new(Index::open(&ledge.join("cache").join("index.db"))?));
     rescan(&root, &index)?;
 
@@ -502,17 +512,51 @@ pub fn move_path(state: State<AppState>, path: String, to_dir: String) -> CmdRes
     .map_err(err)
 }
 
-/// Move a file or folder to the system trash.
+/// Delete a note or folder: into the Ledge Trash (returns the trash item) or the system trash.
 #[tauri::command]
-pub fn delete_path(state: State<AppState>, path: String) -> CmdResult<()> {
+pub fn delete_path(app: AppHandle, state: State<AppState>, path: String) -> CmdResult<Option<crate::trash::TrashItem>> {
     (|| {
         let (root, index) = vault(&state)?;
         if path.is_empty() {
             bail!("Refusing to delete the vault root");
         }
-        trash::delete(resolve_in(&root, &path)?)?;
+        let item = if load_config(&app).settings.delete_to == "system" {
+            trash::delete(resolve_in(&root, &path)?)?;
+            None
+        } else {
+            Some(crate::trash::move_to_trash(&root, &path)?)
+        };
         rescan(&root, &index)?;
-        Ok(())
+        Ok(item)
+    })()
+    .map_err(err)
+}
+
+#[tauri::command]
+pub fn list_trash(state: State<AppState>) -> CmdResult<Vec<crate::trash::TrashItem>> {
+    Ok(crate::trash::list(&vault(&state).map_err(err)?.0))
+}
+
+#[tauri::command]
+pub fn restore_trash(state: State<AppState>, id: String) -> CmdResult<String> {
+    (|| {
+        let (root, index) = vault(&state)?;
+        let rel = crate::trash::restore(&root, &id)?;
+        rescan(&root, &index)?;
+        Ok(rel)
+    })()
+    .map_err(err)
+}
+
+/// Permanently delete one trash item, or everything when `id` is None.
+#[tauri::command]
+pub fn purge_trash(state: State<AppState>, id: Option<String>) -> CmdResult<usize> {
+    (|| {
+        let (root, _) = vault(&state)?;
+        match id {
+            Some(id) => crate::trash::purge(&root, &id).map(|_| 1),
+            None => crate::trash::empty(&root),
+        }
     })()
     .map_err(err)
 }

@@ -85,6 +85,10 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] The same note in two panes stays in sync as you type (undo too)
 - [x] Graph view opens as a tab; layout is remembered per shelf
 - [x] Unit tests for the layout model (Vitest)
+- [x] Ledge Trash (`.ledge/trash/`): Trash tab with restore, delete permanently, empty trash
+- [x] Auto-empty after 7/30/90 days or never; option to use the system Trash instead
+- [x] Undo after delete works for folders too (restores from the Ledge Trash)
+- [x] App icon (stepped ledge with a glowing orb) for macOS, Windows, Linux, iOS and Android; same mark in the app
 - [ ] Style `#tags` in the editor; click a tag to search for it
 - [ ] Tags pane with counts; click to search
 - [ ] Daily notes (Cmd+D) with configurable folder and format
