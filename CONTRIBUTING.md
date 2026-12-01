@@ -17,6 +17,7 @@ pnpm install
 pnpm tauri dev                 # desktop app with hot reload
 pnpm dev                       # UI only, in a browser, with a mock backend
 pnpm build                     # typecheck + production build of the UI
+pnpm test                      # frontend unit tests (Vitest)
 cd src-tauri && cargo test     # Rust unit tests
 ```
 
