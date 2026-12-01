@@ -4,6 +4,12 @@
 > in a folder you own. Ledge adds fast search, links, a graph and (soon)
 > Notion-style database views on top.
 
+## Terms
+
+- **Shelf**: a folder of notes that Ledge opens (Obsidian calls this a "vault"). In the code it is
+  still called `vault`, the generic word, to keep identifiers stable.
+- **Note**: one `.md` file.
+
 ## Principles
 
 1. **Files are the source of truth.** Every note is a `.md` file. Everything else

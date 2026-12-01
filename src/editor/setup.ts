@@ -9,6 +9,7 @@ import { drawSelection, dropCursor, EditorView, keymap, placeholder, rectangular
 import { tags as t } from "@lezer/highlight";
 import { Frontmatter } from "./frontmatter";
 import { livePreview, WIKILINK_RE } from "./livePreview";
+import { properties } from "./properties";
 
 export interface EditorHooks {
   /** Note titles (and paths without .md) for autocomplete and link styling. */
@@ -38,13 +39,14 @@ const highlight = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "var(--editor-font-size)", backgroundColor: "transparent" },
+  // The outer .editor-scroll element scrolls, so the inline title scrolls with the text.
+  "&": { fontSize: "var(--editor-font-size)", backgroundColor: "transparent" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--font-text)", lineHeight: "1.7", overflow: "auto" },
+  ".cm-scroller": { fontFamily: "var(--font-text)", lineHeight: "1.7", overflow: "visible" },
   ".cm-content": {
     maxWidth: "var(--line-width)",
     margin: "0 auto",
-    padding: "48px 32px 40vh",
+    padding: "0 32px 40vh",
     caretColor: "var(--accent)",
   },
   ".cm-line": { padding: "0" },
@@ -170,6 +172,7 @@ export function createExtensions(hooks: EditorHooks): Extension[] {
     autocompletion({ override: [wikilinkCompletions(hooks)], icons: false }),
     closeWikilink,
     livePreview({ isResolved: hooks.isResolved }),
+    properties,
     linkClicks(hooks),
     placeholder("Start writing…"),
     keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),

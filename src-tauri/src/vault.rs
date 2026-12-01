@@ -43,6 +43,9 @@ pub struct TreeNode {
     pub name: String,
     pub path: String,
     pub is_dir: bool,
+    /// Milliseconds since the epoch.
+    pub modified: i64,
+    pub created: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub children: Option<Vec<TreeNode>>,
 }
@@ -93,6 +96,16 @@ fn mtime_ms(path: &Path) -> i64 {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+fn times(path: &Path) -> (i64, i64) {
+    let ms = |t: std::io::Result<std::time::SystemTime>| {
+        t.ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as i64).unwrap_or(0)
+    };
+    match std::fs::metadata(path) {
+        Ok(m) => (ms(m.modified()), ms(m.created())),
+        Err(_) => (0, 0),
+    }
 }
 
 fn walk(root: &Path) -> impl Iterator<Item = walkdir::DirEntry> {
@@ -149,10 +162,12 @@ fn build_tree(dir: &Path, root: &Path) -> Vec<TreeNode> {
         let path = entry.path();
         let Some(rel) = rel_of(root, &path) else { continue };
         let Ok(ft) = entry.file_type() else { continue };
+        let (modified, created) = times(&path);
         if ft.is_dir() {
-            nodes.push(TreeNode { name, path: rel, is_dir: true, children: Some(build_tree(&path, root)) });
+            let children = Some(build_tree(&path, root));
+            nodes.push(TreeNode { name, path: rel, is_dir: true, modified, created, children });
         } else if is_note(&path) {
-            nodes.push(TreeNode { name, path: rel, is_dir: false, children: None });
+            nodes.push(TreeNode { name, path: rel, is_dir: false, modified, created, children: None });
         }
     }
     nodes.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
@@ -185,8 +200,52 @@ fn sanitize(name: &str) -> String {
 // ---------- config (recent vaults) ----------
 
 #[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
 struct Config {
     recent: Vec<String>,
+    settings: Settings,
+}
+
+/// User preferences. Unknown or missing fields fall back to defaults, so old config files keep working.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    /// "last" | "default" | "picker"
+    pub launch: String,
+    pub default_shelf: Option<String>,
+    /// "current" (next to the open note) | "root" | "folder"
+    pub new_note_location: String,
+    pub new_note_folder: String,
+    /// "system" | "light" | "dark"
+    pub theme: String,
+    /// "sans" | "serif" | "mono"
+    pub font_family: String,
+    pub font_size: u32,
+    pub line_width: u32,
+    /// "name" | "modified" | "created"
+    pub sort_order: String,
+    pub confirm_delete: bool,
+    pub spellcheck: bool,
+    pub show_inline_title: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            launch: "last".into(),
+            default_shelf: None,
+            new_note_location: "current".into(),
+            new_note_folder: String::new(),
+            theme: "system".into(),
+            font_family: "sans".into(),
+            font_size: 16,
+            line_width: 760,
+            sort_order: "name".into(),
+            confirm_delete: true,
+            spellcheck: false,
+            show_inline_title: true,
+        }
+    }
 }
 
 fn config_path(app: &AppHandle) -> Result<PathBuf> {
@@ -211,6 +270,48 @@ fn save_config(app: &AppHandle, cfg: &Config) -> Result<()> {
 }
 
 // ---------- commands ----------
+
+#[tauri::command]
+pub fn get_settings(app: AppHandle) -> Settings {
+    load_config(&app).settings
+}
+
+#[tauri::command]
+pub fn save_settings(app: AppHandle, settings: Settings) -> CmdResult<()> {
+    let mut cfg = load_config(&app);
+    cfg.settings = settings;
+    save_config(&app, &cfg).map_err(err)
+}
+
+/// Create a new, empty shelf folder at `parent/name` with a starter note, and return its path.
+#[tauri::command]
+pub fn create_shelf(parent: String, name: String) -> CmdResult<String> {
+    (|| {
+        let clean = sanitize(&name);
+        if clean.is_empty() {
+            bail!("Please give the shelf a name");
+        }
+        let dir = Path::new(&parent).join(&clean);
+        if dir.exists() && std::fs::read_dir(&dir)?.next().is_some() {
+            bail!("\"{clean}\" already exists and is not empty");
+        }
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(
+            dir.join("Welcome.md"),
+            "# Welcome\n\nThis is your new shelf. Every note is a Markdown file in this folder.\n\n\
+             - Press `⌘N` to create a note\n- Type `[[` to link notes together\n- Press `⌘G` to see the graph\n",
+        )?;
+        Ok(dir.to_string_lossy().into_owned())
+    })()
+    .map_err(err)
+}
+
+#[tauri::command]
+pub fn forget_recent(app: AppHandle, path: String) -> CmdResult<()> {
+    let mut cfg = load_config(&app);
+    cfg.recent.retain(|p| p != &path);
+    save_config(&app, &cfg).map_err(err)
+}
 
 #[tauri::command]
 pub fn recent_vaults(app: AppHandle) -> Vec<String> {
@@ -412,6 +513,46 @@ pub fn delete_path(state: State<AppState>, path: String) -> CmdResult<()> {
         trash::delete(resolve_in(&root, &path)?)?;
         rescan(&root, &index)?;
         Ok(())
+    })()
+    .map_err(err)
+}
+
+/// Import files dropped from outside Ledge (e.g. Finder) into `dir`. Returns the new paths.
+#[tauri::command]
+pub fn import_files(state: State<AppState>, dir: String, files: Vec<(String, String)>) -> CmdResult<Vec<String>> {
+    (|| {
+        let (root, index) = vault(&state)?;
+        let mut out = Vec::new();
+        for (name, content) in files {
+            let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(&name);
+            let rel = unique_path(&root, &dir, stem, ".md")?;
+            let abs = resolve_in(&root, &rel)?;
+            if let Some(parent) = abs.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(&abs, content)?;
+            out.push(rel);
+        }
+        rescan(&root, &index)?;
+        Ok(out)
+    })()
+    .map_err(err)
+}
+
+/// Recreate a note that was just deleted (used by "Undo"). Fails if the path is taken again.
+#[tauri::command]
+pub fn restore_note(state: State<AppState>, path: String, content: String) -> CmdResult<()> {
+    (|| {
+        let (root, index) = vault(&state)?;
+        let abs = resolve_in(&root, &path)?;
+        if abs.exists() {
+            bail!("\"{}\" already exists", index::title_of(&path));
+        }
+        if let Some(parent) = abs.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&abs, content)?;
+        reindex_file(&root, &index, &path)
     })()
     .map_err(err)
 }

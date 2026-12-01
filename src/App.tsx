@@ -1,34 +1,87 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { ConfirmDialog, NewShelfHost } from "./components/Dialogs";
 import { EditorPane } from "./components/EditorPane";
-import { FileTree } from "./components/FileTree";
+import { FilesPanel } from "./components/FileTree";
 import { GraphView } from "./components/GraphView";
 import { Icon } from "./components/Icons";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { RightPanel } from "./components/RightPanel";
 import { SearchPanel } from "./components/SearchPanel";
+import { SettingsModal } from "./components/SettingsModal";
+import { pickAndOpenShelf, ShelfBar } from "./components/ShelfMenu";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./store";
 
+/** Commands shared by the menu bar and keyboard shortcuts. */
+export function runCommand(id: string) {
+  const s = useStore.getState();
+  const hasShelf = !!s.vault;
+  switch (id) {
+    case "settings":
+      return s.set({ settingsOpen: true });
+    case "open-shelf":
+      return pickAndOpenShelf();
+    case "new-shelf":
+      return s.set({ newShelfRequest: s.newShelfRequest + 1 });
+    case "close-shelf":
+      return hasShelf && s.closeVault();
+  }
+  if (!hasShelf) return;
+  switch (id) {
+    case "new-note":
+      return s.newNote();
+    case "new-folder":
+      return s.newFolder(s.activePath?.includes("/") ? s.activePath.slice(0, s.activePath.lastIndexOf("/")) : "");
+    case "quick-switcher":
+      return s.set({ switcherOpen: !s.switcherOpen });
+    case "search":
+      s.set({ sidebarTab: "search", leftOpen: true });
+      return setTimeout(() => document.getElementById("search-input")?.focus(), 0);
+    case "graph":
+      return s.setView(s.view === "graph" ? "note" : "graph");
+    case "toggle-left":
+      return s.set({ leftOpen: !s.leftOpen });
+    case "toggle-right":
+      return s.set({ rightOpen: !s.rightOpen });
+    case "back":
+      return s.back();
+    case "forward":
+      return s.forward();
+  }
+}
+
 export default function App() {
   const vault = useStore((s) => s.vault);
+  const settingsOpen = useStore((s) => s.settingsOpen);
   const [booting, setBooting] = useState(true);
 
-  // Reopen the last vault on launch.
   useEffect(() => {
-    api
-      .recentVaults()
-      .then(async (recent) => {
-        if (recent[0]) await useStore.getState().openVault(recent[0]).catch(() => {});
-      })
-      .finally(() => setBooting(false));
+    (async () => {
+      const s = useStore.getState();
+      await s.loadSettings();
+      const { launch, defaultShelf } = useStore.getState().settings;
+      const recent = await api.recentVaults().catch(() => [] as string[]);
+      const target = launch === "default" ? defaultShelf : launch === "last" ? recent[0] : null;
+      if (target) {
+        await s.openVault(target).catch(() => s.toast(`Couldn’t open ${target}`));
+      }
+      setBooting(false);
+    })();
   }, []);
+
+  useAppearance();
+  useMenuEvents();
+  useShortcuts();
 
   if (booting) return null;
   return (
     <>
       {vault ? <Workspace /> : <Welcome />}
+      {settingsOpen && <SettingsModal />}
+      <NewShelfHost />
+      <ConfirmDialog />
       <Toasts />
     </>
   );
@@ -40,11 +93,86 @@ function Toasts() {
     <div className="toasts">
       {toasts.map((t) => (
         <div key={t.id} className="toast">
-          {t.message}
+          <span>{t.message}</span>
+          {t.action && (
+            <button
+              onClick={() => {
+                useStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== t.id) }));
+                t.action!.run();
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>
   );
+}
+
+/** Apply theme, fonts and widths from settings as CSS variables. */
+function useAppearance() {
+  const settings = useStore((s) => s.settings);
+  useEffect(() => {
+    const root = document.documentElement;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = settings.theme === "dark" || (settings.theme === "system" && mq.matches);
+      root.classList.toggle("dark", dark);
+      window.dispatchEvent(new Event("ledge-theme"));
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [settings.theme]);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const fonts = {
+      sans: "var(--font-ui)",
+      serif: '"Iowan Old Style", "Charter", Georgia, "Times New Roman", serif',
+      mono: "var(--font-mono)",
+    };
+    root.setProperty("--font-text", fonts[settings.fontFamily]);
+    root.setProperty("--editor-font-size", settings.fontSize + "px");
+    root.setProperty("--line-width", settings.lineWidth + "px");
+  }, [settings.fontFamily, settings.fontSize, settings.lineWidth]);
+}
+
+function useMenuEvents() {
+  useEffect(() => {
+    const unlisten = listen<string>("menu", (e) => runCommand(e.payload));
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, []);
+}
+
+function useShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      let id: string | null = null;
+      if (key === "n" && e.shiftKey) id = "new-folder";
+      else if (key === "n") id = "new-note";
+      else if (key === "o" && e.shiftKey) id = "open-shelf";
+      else if (key === "o" || (key === "p" && !e.shiftKey)) id = "quick-switcher";
+      else if (key === "f" && e.shiftKey) id = "search";
+      else if (key === "g" && !e.shiftKey) id = "graph";
+      else if (key === ",") id = "settings";
+      else if (e.key === "\\" && !e.shiftKey) id = "toggle-left";
+      else if ((e.key === "|" || e.key === "\\") && e.shiftKey) id = "toggle-right";
+      else if (e.altKey && e.key === "ArrowLeft") id = "back";
+      else if (e.altKey && e.key === "ArrowRight") id = "forward";
+      if (!id) return;
+      e.preventDefault();
+      e.stopPropagation();
+      runCommand(id);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 }
 
 function useResizable(key: string, initial: number, min: number, max: number, side: "left" | "right") {
@@ -73,59 +201,37 @@ function useResizable(key: string, initial: number, min: number, max: number, si
 
 function Workspace() {
   const s = useStore();
-  const left = useResizable("ledge:left-width", 260, 180, 480, "left");
+  const left = useResizable("ledge:left-width", 260, 200, 480, "left");
   const right = useResizable("ledge:right-width", 300, 220, 520, "right");
-  useShortcuts();
   useVaultEvents();
-
-  const crumbs = s.view === "graph" ? null : s.activePath?.replace(/\.md$/i, "").split("/");
 
   return (
     <div className="app">
       {s.leftOpen && (
         <aside className="sidebar left" style={{ width: left.width }}>
           <div className="sidebar-top" data-tauri-drag-region>
-            <button
-              className={"icon-btn" + (s.sidebarTab === "files" ? " active" : "")}
-              title="Files"
-              onClick={() => s.set({ sidebarTab: "files" })}
-            >
-              <Icon.Files />
-            </button>
-            <button
-              className={"icon-btn" + (s.sidebarTab === "search" ? " active" : "")}
-              title="Search (⌘⇧F)"
-              onClick={() => s.set({ sidebarTab: "search" })}
-            >
-              <Icon.Search />
-            </button>
-            <button
-              className={"icon-btn" + (s.view === "graph" ? " active" : "")}
-              title="Graph view (⌘G)"
-              onClick={() => s.setView(s.view === "graph" ? "note" : "graph")}
-            >
-              <Icon.Graph />
-            </button>
             <div className="spacer" data-tauri-drag-region />
-            <button className="icon-btn" title="New note (⌘N)" onClick={() => s.newNote()}>
-              <Icon.NewNote />
+          </div>
+          <div className="sidebar-tabs">
+            <button className={s.sidebarTab === "files" ? "on" : ""} onClick={() => s.set({ sidebarTab: "files" })}>
+              <Icon.Files /> Files
             </button>
-            <button className="icon-btn" title="New folder" onClick={() => s.newFolder("")}>
-              <Icon.NewFolder />
+            <button className={s.sidebarTab === "search" ? "on" : ""} onClick={() => runCommand("search")}>
+              <Icon.Search /> Search
+            </button>
+            <button className={s.view === "graph" ? "on" : ""} onClick={() => runCommand("graph")} title="⌘G">
+              <Icon.Graph /> Graph
             </button>
           </div>
-          <button className="vault-name" title="Switch vault" onClick={() => s.closeVault()}>
-            <span>{s.vault!.name}</span>
-            <Icon.ChevronDown />
-          </button>
-          <div className="sidebar-body">{s.sidebarTab === "files" ? <FileTree /> : <SearchPanel />}</div>
+          <div className="sidebar-body">{s.sidebarTab === "files" ? <FilesPanel /> : <SearchPanel />}</div>
+          <ShelfBar />
           <div className={"resizer" + (left.dragging ? " dragging" : "")} onMouseDown={left.onMouseDown} />
         </aside>
       )}
 
       <main className="main">
         <div className={"topbar" + (s.leftOpen ? "" : " no-left")} data-tauri-drag-region>
-          <button className="icon-btn" title="Toggle sidebar (⌘\)" onClick={() => s.set({ leftOpen: !s.leftOpen })}>
+          <button className="icon-btn" title="Toggle sidebar (⌘\)" onClick={() => runCommand("toggle-left")}>
             <Icon.SidebarLeft />
           </button>
           <button className="icon-btn" title="Back (⌘⌥←)" disabled={s.historyIndex <= 0} onClick={s.back}>
@@ -139,23 +245,12 @@ function Workspace() {
           >
             <Icon.Forward />
           </button>
-          <div className="crumbs" data-tauri-drag-region>
-            {s.view === "graph" ? (
-              <b>Graph view</b>
-            ) : crumbs ? (
-              <span data-tauri-drag-region>
-                {crumbs.slice(0, -1).map((c) => c + " / ")}
-                <b>{crumbs[crumbs.length - 1]}</b>
-              </span>
-            ) : null}
-          </div>
-          <button
-            className="icon-btn"
-            title="Toggle right panel (⌘⇧\)"
-            onClick={() => s.set({ rightOpen: !s.rightOpen })}
-          >
-            <Icon.SidebarRight />
-          </button>
+          <Breadcrumbs />
+          {s.view === "note" && (
+            <button className="icon-btn" title="Toggle right panel (⌘⇧\)" onClick={() => runCommand("toggle-right")}>
+              <Icon.SidebarRight />
+            </button>
+          )}
         </div>
         {s.view === "graph" ? (
           <GraphView />
@@ -178,9 +273,39 @@ function Workspace() {
   );
 }
 
+function Breadcrumbs() {
+  const view = useStore((s) => s.view);
+  const activePath = useStore((s) => s.activePath);
+  if (view === "graph")
+    return (
+      <div className="crumbs" data-tauri-drag-region>
+        <b>Graph view</b>
+      </div>
+    );
+  if (!activePath) return <div className="crumbs" data-tauri-drag-region />;
+  const parts = activePath.replace(/\.md$/i, "").split("/");
+  return (
+    <div className="crumbs" data-tauri-drag-region>
+      {parts.slice(0, -1).map((p, i) => (
+        <span key={i}>
+          <button
+            className="crumb"
+            title="Show in file tree"
+            onClick={() => useStore.getState().reveal(parts.slice(0, i + 1).join("/"))}
+          >
+            {p}
+          </button>
+          <span className="crumb-sep">/</span>
+        </span>
+      ))}
+      <b>{parts[parts.length - 1]}</b>
+    </div>
+  );
+}
+
 function EmptyState() {
   return (
-    <div className="empty-state">
+    <div className="empty-state" data-tauri-drag-region>
       <div className="shortcuts">
         <span>New note</span>
         <span><kbd>⌘N</kbd></span>
@@ -190,37 +315,11 @@ function EmptyState() {
         <span><kbd>⌘⇧F</kbd></span>
         <span>Graph view</span>
         <span><kbd>⌘G</kbd></span>
+        <span>Settings</span>
+        <span><kbd>⌘,</kbd></span>
       </div>
     </div>
   );
-}
-
-function useShortcuts() {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod) return;
-      const s = useStore.getState();
-      const key = e.key.toLowerCase();
-      let handled = true;
-      if (key === "n" && !e.shiftKey) s.newNote();
-      else if (key === "o" || (key === "p" && !e.shiftKey)) s.set({ switcherOpen: !s.switcherOpen });
-      else if (key === "f" && e.shiftKey) s.set({ sidebarTab: "search", leftOpen: true });
-      else if (key === "g" && !e.shiftKey) s.setView(s.view === "graph" ? "note" : "graph");
-      else if (e.key === "\\" && !e.shiftKey) s.set({ leftOpen: !s.leftOpen });
-      else if ((e.key === "|" || e.key === "\\") && e.shiftKey) s.set({ rightOpen: !s.rightOpen });
-      else if (e.altKey && e.key === "ArrowLeft") s.back();
-      else if (e.altKey && e.key === "ArrowRight") s.forward();
-      else handled = false;
-      if (handled) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (key === "f" && e.shiftKey) setTimeout(() => document.getElementById("search-input")?.focus(), 0);
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
 }
 
 /** Refresh the tree and note list when files change on disk. */

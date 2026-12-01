@@ -10,6 +10,8 @@ export interface TreeNode {
   name: string;
   path: string;
   isDir: boolean;
+  modified: number;
+  created: number;
   children?: TreeNode[];
 }
 
@@ -54,7 +56,43 @@ export interface TagCount {
   count: number;
 }
 
+export interface Settings {
+  launch: "last" | "default" | "picker";
+  defaultShelf: string | null;
+  newNoteLocation: "current" | "root" | "folder";
+  newNoteFolder: string;
+  theme: "system" | "light" | "dark";
+  fontFamily: "sans" | "serif" | "mono";
+  fontSize: number;
+  lineWidth: number;
+  sortOrder: "name" | "modified" | "created";
+  confirmDelete: boolean;
+  spellcheck: boolean;
+  showInlineTitle: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  launch: "last",
+  defaultShelf: null,
+  newNoteLocation: "current",
+  newNoteFolder: "",
+  theme: "system",
+  fontFamily: "sans",
+  fontSize: 16,
+  lineWidth: 760,
+  sortOrder: "name",
+  confirmDelete: true,
+  spellcheck: false,
+  showInlineTitle: true,
+};
+
 export const api = {
+  getSettings: () => invoke<Settings>("get_settings"),
+  saveSettings: (settings: Settings) => invoke<void>("save_settings", { settings }),
+  createShelf: (parent: string, name: string) => invoke<string>("create_shelf", { parent, name }),
+  forgetRecent: (path: string) => invoke<void>("forget_recent", { path }),
+  importFiles: (dir: string, files: [string, string][]) => invoke<string[]>("import_files", { dir, files }),
+  restoreNote: (path: string, content: string) => invoke<void>("restore_note", { path, content }),
   recentVaults: () => invoke<string[]>("recent_vaults"),
   openVault: (path: string) => invoke<VaultInfo>("open_vault", { path }),
   closeVault: () => invoke<void>("close_vault"),

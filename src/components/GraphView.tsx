@@ -37,6 +37,8 @@ export function GraphView() {
   const activePath = useStore((s) => s.activePath);
   const [query, setQuery] = useState("");
   const [fitKey, setFitKey] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem("ledge:graph-panel") !== "closed");
+  useEffect(() => localStorage.setItem("ledge:graph-panel", panelOpen ? "open" : "closed"), [panelOpen]);
   const [settings, setSettings] = useState<Settings>(() => {
     try {
       return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
@@ -73,7 +75,19 @@ export function GraphView() {
         linkDistance={settings.linkDistance}
         fitKey={fitKey}
       />
+      {!panelOpen && (
+        <button className="graph-controls-toggle icon-btn" title="Graph settings" onClick={() => setPanelOpen(true)}>
+          <Icon.Sliders />
+        </button>
+      )}
+      {panelOpen && (
       <div className="graph-controls">
+        <div className="graph-controls-head">
+          <span>Graph settings</span>
+          <button className="icon-btn" title="Hide" onClick={() => setPanelOpen(false)}>
+            <Icon.Close />
+          </button>
+        </div>
         <div className="search-box">
           <Icon.Search />
           <input placeholder="Filter notes…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -107,6 +121,7 @@ export function GraphView() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

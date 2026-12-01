@@ -1,17 +1,35 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export type MenuItem = "separator" | { label: string; action: () => void; danger?: boolean };
+export type MenuItem =
+  | "separator"
+  | { label: string; action: () => void; danger?: boolean; hint?: string; checked?: boolean; heading?: false }
+  | { heading: true; label: string };
 
-export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
+interface Props {
+  x: number;
+  y: number;
+  items: MenuItem[];
+  onClose: () => void;
+  /** Open upwards from (x, y), e.g. for menus anchored at the bottom of the window. */
+  above?: boolean;
+  minWidth?: number;
+}
+
+export function ContextMenu({ x, y, items, onClose, above, minWidth }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x, y });
+  const [pos, setPos] = useState({ x, y, ready: false });
 
   // Keep the menu on screen.
   useLayoutEffect(() => {
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
-    setPos({ x: Math.min(x, window.innerWidth - r.width - 8), y: Math.min(y, window.innerHeight - r.height - 8) });
-  }, [x, y]);
+    const top = above ? y - r.height : y;
+    setPos({
+      x: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)),
+      y: Math.max(8, Math.min(top, window.innerHeight - r.height - 8)),
+      ready: true,
+    });
+  }, [x, y, above]);
 
   useEffect(() => {
     const close = (e: Event) => {
@@ -30,11 +48,16 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
   }, [onClose]);
 
   return (
-    <div ref={ref} className="menu" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
-      {items.map((item, i) =>
-        item === "separator" ? (
-          <hr key={i} />
-        ) : (
+    <div
+      ref={ref}
+      className="menu"
+      style={{ left: pos.x, top: pos.y, minWidth, visibility: pos.ready ? "visible" : "hidden" }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {items.map((item, i) => {
+        if (item === "separator") return <hr key={i} />;
+        if (item.heading) return <div key={i} className="menu-heading">{item.label}</div>;
+        return (
           <button
             key={i}
             className={item.danger ? "danger" : ""}
@@ -43,10 +66,12 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
               item.action();
             }}
           >
-            {item.label}
+            <span className="menu-check">{item.checked ? "✓" : ""}</span>
+            <span className="menu-label">{item.label}</span>
+            {item.hint && <span className="menu-hint">{item.hint}</span>}
           </button>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

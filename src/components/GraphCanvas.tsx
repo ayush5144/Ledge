@@ -97,13 +97,12 @@ export function GraphCanvas({
     });
     ro.observe(host);
 
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onScheme = () => (colors.current = readColors());
-    mq.addEventListener("change", onScheme);
+    const onTheme = () => (colors.current = readColors());
+    window.addEventListener("ledge-theme", onTheme);
 
     return () => {
       ro.disconnect();
-      mq.removeEventListener("change", onScheme);
+      window.removeEventListener("ledge-theme", onTheme);
       g.pauseAnimation();
       g._destructor();
       graphRef.current = null;

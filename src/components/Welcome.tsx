@@ -1,30 +1,34 @@
-import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
+import { ContextMenu } from "./ContextMenu";
 import { Icon } from "./Icons";
+import { pickAndOpenShelf } from "./ShelfMenu";
+
+const shortPath = (p: string) => p.replace(/^\/Users\/[^/]+/, "~");
 
 export function Welcome() {
-  const openVault = useStore((s) => s.openVault);
   const [recent, setRecent] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
 
+  const load = () => api.recentVaults().then(setRecent).catch(() => {});
   useEffect(() => {
-    api.recentVaults().then(setRecent).catch(() => {});
+    load();
   }, []);
 
   const tryOpen = async (path: string) => {
     setError(null);
     try {
-      await openVault(path);
+      await useStore.getState().openVault(path);
     } catch (e) {
       setError(String(e));
     }
   };
 
-  const pick = async () => {
-    const dir = await open({ directory: true, multiple: false, title: "Open a folder as a vault" });
-    if (typeof dir === "string") await tryOpen(dir);
+  const newShelf = () => {
+    const s = useStore.getState();
+    s.set({ newShelfRequest: s.newShelfRequest + 1 });
   };
 
   return (
@@ -32,25 +36,55 @@ export function Welcome() {
       <div className="welcome-card">
         <Icon.Logo className="welcome-logo" />
         <h1>Ledge</h1>
-        <p>Your notes, as plain Markdown files, in a folder you own.</p>
+        <p>Your notes as plain Markdown files, in a folder you own.</p>
         <div className="welcome-actions">
-          <button className="btn btn-primary" onClick={pick}>
-            Open folder as vault
+          <button className="welcome-action" onClick={newShelf}>
+            <Icon.NewFolder />
+            <div>
+              <b>Create a new shelf</b>
+              <span>Start fresh in a new folder</span>
+            </div>
+          </button>
+          <button className="welcome-action" onClick={pickAndOpenShelf}>
+            <Icon.Files />
+            <div>
+              <b>Open a folder as a shelf</b>
+              <span>Use notes you already have, including an Obsidian vault</span>
+            </div>
           </button>
         </div>
         {error && <div className="welcome-error">{error}</div>}
         {recent.length > 0 && (
           <div className="recent">
-            <h2>Recent</h2>
+            <h2>Recent shelves</h2>
             {recent.map((p) => (
-              <button key={p} className="recent-item" onClick={() => tryOpen(p)}>
+              <button
+                key={p}
+                className="recent-item"
+                onClick={() => tryOpen(p)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ x: e.clientX, y: e.clientY, path: p });
+                }}
+              >
                 <div className="name">{p.split(/[\\/]/).pop()}</div>
-                <div className="path">{p}</div>
+                <div className="path">{shortPath(p)}</div>
               </button>
             ))}
           </div>
         )}
       </div>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            { label: "Open", action: () => tryOpen(menu.path) },
+            { label: "Remove from list", action: () => api.forgetRecent(menu.path).then(load) },
+          ]}
+        />
+      )}
     </div>
   );
 }

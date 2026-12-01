@@ -32,6 +32,7 @@ notify-debouncer-mini = "0.8.0"
 tauri-plugin-dialog = "2.9.0"
 anyhow = "1.0.105"
 thiserror = "2.0.21"
+tauri-plugin-window-state = "2.5.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

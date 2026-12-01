@@ -7,7 +7,7 @@ folder you own; Ledge adds fast search, `[[wikilinks]]`, backlinks and a graph o
 
 ## Features (so far)
 
-- Open any folder as a vault. Ledge only adds a `.ledge/` folder for its cache.
+- Open any folder as a **shelf** (Ledge's word for a vault). Ledge only adds a `.ledge/` folder for its cache.
 - Live-preview Markdown editor (CodeMirror 6): syntax hides when you're not editing that line
 - `[[Wikilinks]]` with autocomplete, aliases `[[Note|text]]`, and click-to-open (creates missing notes)
 - Backlinks panel and local graph for the current note
@@ -20,7 +20,9 @@ folder you own; Ledge adds fast search, `[[wikilinks]]`, backlinks and a graph o
 
 | Action | Shortcut |
 |---|---|
-| New note | ⌘N |
+| New note / folder | ⌘N / ⌘⇧N |
+| Open shelf | ⌘⇧O |
+| Settings | ⌘, |
 | Quick switcher | ⌘O |
 | Search | ⌘⇧F |
 | Graph view | ⌘G |

@@ -34,13 +34,13 @@ function linksOf(content: string) {
 }
 
 function tree() {
-  type Node = { name: string; path: string; isDir: boolean; children?: Node[] };
+  type Node = { name: string; path: string; isDir: boolean; modified: number; created: number; children?: Node[] };
   const root: Node[] = [];
   const dirs = new Map<string, Node[]>([["", root]]);
   const ensure = (dir: string): Node[] => {
     if (dirs.has(dir)) return dirs.get(dir)!;
     const parent = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
-    const node: Node = { name: dir.split("/").pop()!, path: dir, isDir: true, children: [] };
+    const node: Node = { name: dir.split("/").pop()!, path: dir, isDir: true, modified: 0, created: 0, children: [] };
     ensure(parent).push(node);
     dirs.set(dir, node.children!);
     return node.children!;
@@ -48,7 +48,8 @@ function tree() {
   for (const f of folders) ensure(f);
   for (const p of notes.keys()) {
     const dir = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
-    ensure(dir).push({ name: p.split("/").pop()!, path: p, isDir: false });
+    const n = notes.get(p)!;
+    ensure(dir).push({ name: p.split("/").pop()!, path: p, isDir: false, modified: n.mtime, created: n.mtime });
   }
   const sort = (ns: Node[]) => {
     ns.sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
@@ -64,7 +65,26 @@ function emit(event: string, payload: unknown) {
   for (const cb of listeners.values()) cb({ event, payload, id: 0 });
 }
 
+let settings: Record<string, unknown> = JSON.parse(localStorage.getItem("mock:settings") ?? "{}");
+
 const handlers: Record<string, (a: any) => unknown> = {
+  get_settings: () => settings,
+  save_settings: ({ settings: next }) => {
+    settings = next;
+    localStorage.setItem("mock:settings", JSON.stringify(next));
+  },
+  create_shelf: ({ parent, name }) => `${parent}/${name}`,
+  forget_recent: () => null,
+  import_files: ({ dir, files }) =>
+    (files as [string, string][]).map(([name, content]) => {
+      const p = `${dir ? dir + "/" : ""}${name.replace(/\.[^.]+$/, "")}.md`;
+      notes.set(p, { content, mtime: Date.now() });
+      return p;
+    }),
+  restore_note: ({ path, content }) => {
+    notes.set(path, { content, mtime: Date.now() });
+  },
+  "plugin:path|resolve_directory": () => "/Users/me/Documents",
   recent_vaults: () => ["/mock/sample-vault"],
   open_vault: () => ({ root: "/mock/sample-vault", name: "sample-vault" }),
   close_vault: () => null,
@@ -106,6 +126,10 @@ const handlers: Record<string, (a: any) => unknown> = {
   },
   move_path: ({ path, toDir }) => {
     const next = (toDir ? toDir + "/" : "") + path.split("/").pop();
+    if (folders.has(path)) {
+      folders.delete(path);
+      folders.add(next);
+    }
     for (const [k, v] of [...notes]) {
       if (k === path || k.startsWith(path + "/")) {
         notes.delete(k);

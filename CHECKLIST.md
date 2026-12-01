@@ -51,6 +51,31 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Filters: search text, show/hide orphans, show/hide ghost nodes
 - [x] Follows the theme; updates live when notes change
 
+## Phase 2.5: UX round (from first review)
+- [x] Call a notes folder a "shelf" in the UI (code still says `vault`)
+- [x] Fix drag and drop in the desktop app (Tauri's native drop handler was blocking it)
+- [x] Obsidian-style drop highlight: whole folder lights up; hovering a file targets its folder
+- [x] Hovering a collapsed folder while dragging opens it
+- [x] Instant (optimistic) moves; editor keeps the open note, cursor and undo history on move/rename
+- [x] Pending edits are saved before any move, rename or delete
+- [x] Drag Markdown/text files in from Finder to import them
+- [x] Drag a note into the editor to insert a `[[link]]`
+- [x] Files toolbar: new note, new folder, sort order, reveal current note, collapse/expand all
+- [x] Indent guides in the file tree
+- [x] Keyboard navigation in the tree (arrows, Enter, F2 rename, ⌘⌫ delete)
+- [x] Shelf switcher at the bottom left (recent shelves, open, create, close) + settings button
+- [x] Welcome screen: create a new shelf or open a folder; remove from recent list
+- [x] Settings (⌘,): on-launch behaviour + default shelf, theme, font, size, line width,
+      inline title, spell check, sort order, new-note location, confirm delete
+- [x] Delete confirmation + Undo for notes
+- [x] Inline note title (rename by editing it); hidden when the note already starts with a matching `# Heading`
+- [x] Frontmatter shown as a Properties table; click to edit the YAML
+- [x] Native macOS menu bar (File / Edit / View / Window)
+- [x] Window size and position remembered
+- [x] Status bar: saved state, word and character count
+- [x] Clickable breadcrumbs reveal the folder in the tree
+- [x] Collapsible graph settings panel
+
 ## Phase 3: Connected notes (v0.2)
 - [ ] Style `#tags` in the editor; click a tag to search for it
 - [ ] Tags pane with counts; click to search
