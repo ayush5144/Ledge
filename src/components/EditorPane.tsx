@@ -1,4 +1,4 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, titleOf } from "../api";
 import { refreshDecorations } from "../editor/livePreview";
 import { bodyStart } from "../editor/properties";
-import { createExtensions } from "../editor/setup";
+import { createExtensions, remoteChange } from "../editor/setup";
 import { editorBridge, useStore } from "../store";
 
 const SAVE_DELAY = 400;
@@ -14,12 +14,19 @@ const spellcheck = new Compartment();
 
 type SaveState = "saved" | "pending" | "error";
 
-/** Hosts one CodeMirror view and swaps documents as the active note changes. */
-export function EditorPane({ path }: { path: string }) {
+/** Every mounted editor, so edits can be mirrored into other panes showing the same note. */
+const openViews = new Map<string, { path: () => string | null; view: EditorView }>();
+/** Saves in flight, so a note opened elsewhere waits for them instead of reading stale text. */
+const pendingWrites = new Map<string, Promise<unknown>>();
+
+/** Hosts one CodeMirror view per pane and swaps documents as that pane's note changes. */
+export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const pathRef = useRef<string | null>(null);
+  /** The path whose text is fully loaded into the view (null while loading). */
+  const loadedRef = useRef<string | null>(null);
   const loading = useRef(false);
   const lastSaved = useRef(new Map<string, string>());
   const states = useRef(new Map<string, EditorState>());
@@ -62,7 +69,9 @@ export function EditorPane({ path }: { path: string }) {
     pending.current = null;
     lastSaved.current.set(p.path, p.doc);
     try {
-      await api.writeNote(p.path, p.doc);
+      const write = api.writeNote(p.path, p.doc);
+      pendingWrites.set(p.path, write.catch(() => {}));
+      await write;
       if (!pending.current) setSaveState("saved");
     } catch (e) {
       setSaveState("error");
@@ -79,14 +88,19 @@ export function EditorPane({ path }: { path: string }) {
           if (lookupRef.current.has(t)) return true;
           return t.includes("/") && [...lookupRef.current].some((k) => k.endsWith("/" + t));
         },
-        openLink: (target) => {
+        openLink: (target, where) => {
           flush();
-          useStore.getState().openLink(target, pathRef.current);
+          useStore.getState().openLink(target, pathRef.current, where);
         },
         openUrl: (url) => openUrl(url).catch((e) => useStore.getState().toast(String(e))),
-        onChange: (doc) => {
+        onChange: (doc, remote) => {
           updateStats(doc);
           if (loading.current || !pathRef.current) return;
+          if (remote) {
+            // Another pane typed into this note and will save it; this copy is clean.
+            lastSaved.current.set(pathRef.current, doc);
+            return;
+          }
           const p = pathRef.current;
           if (pending.current && pending.current.path !== p) flush();
           if (pending.current) clearTimeout(pending.current.timer);
@@ -95,6 +109,20 @@ export function EditorPane({ path }: { path: string }) {
         },
       }),
       spellcheck.of(EditorView.contentAttributes.of({ spellcheck: "false" })),
+      // Mirror local edits into other panes that show the same note.
+      EditorView.updateListener.of((u) => {
+        if (!u.docChanged || loading.current) return;
+        if (u.transactions.some((t) => t.annotation(remoteChange))) return;
+        const p = pathRef.current;
+        for (const [id, other] of openViews) {
+          if (id === paneId || other.path() !== p) continue;
+          const sameStart = other.view.state.doc.eq(u.startState.doc);
+          other.view.dispatch({
+            changes: sameStart ? u.changes : { from: 0, to: other.view.state.doc.length, insert: u.state.doc },
+            annotations: [remoteChange.of(true), Transaction.addToHistory.of(false)],
+          });
+        }
+      }),
       // Dropping a note from the file tree inserts a link to it.
       EditorView.domEventHandlers({
         dragover(e) {
@@ -124,21 +152,26 @@ export function EditorPane({ path }: { path: string }) {
   useEffect(() => {
     const view = new EditorView({ parent: hostRef.current!, state: EditorState.create({ doc: "", extensions }) });
     viewRef.current = view;
-    editorBridge.flush = flush;
-    editorBridge.renamed = (from, to) => {
-      if (pathRef.current !== from) return;
-      renamedTo.current = to;
-      pathRef.current = to;
-      if (pending.current?.path === from) pending.current.path = to;
-      const saved = lastSaved.current.get(from);
-      if (saved !== undefined) lastSaved.current.set(to, saved);
-    };
+    openViews.set(paneId, { path: () => loadedRef.current, view });
+    editorBridge.editors.set(paneId, {
+      path: () => pathRef.current,
+      flush,
+      renamed: (from, to) => {
+        if (pathRef.current !== from) return;
+        renamedTo.current = to;
+        pathRef.current = to;
+        if (pending.current?.path === from) pending.current.path = to;
+        if (loadedRef.current === from) loadedRef.current = to;
+        const saved = lastSaved.current.get(from);
+        if (saved !== undefined) lastSaved.current.set(to, saved);
+      },
+    });
     const onUnload = () => void flush();
     window.addEventListener("beforeunload", onUnload);
     return () => {
       void flush();
-      editorBridge.flush = async () => {};
-      editorBridge.renamed = () => {};
+      openViews.delete(paneId);
+      editorBridge.editors.delete(paneId);
       window.removeEventListener("beforeunload", onUnload);
       view.destroy();
       viewRef.current = null;
@@ -167,11 +200,15 @@ export function EditorPane({ path }: { path: string }) {
       if (states.current.size > 30) states.current.delete(states.current.keys().next().value!);
     }
     pathRef.current = path;
+    loadedRef.current = null;
     let cancelled = false;
-    api
-      .readNote(path)
-      .then((text) => {
+    Promise.resolve(pendingWrites.get(path))
+      .then(() => api.readNote(path))
+      .then((disk) => {
         if (cancelled) return;
+        // If another pane already has this note open, start from its live text (it may have unsaved edits).
+        const live = [...openViews].find(([id, o]) => id !== paneId && o.path() === path)?.[1];
+        const text = live ? live.view.state.doc.toString() : disk;
         lastSaved.current.set(path, text);
         const cached = states.current.get(path);
         const state =
@@ -179,10 +216,11 @@ export function EditorPane({ path }: { path: string }) {
         loading.current = true;
         view.setState(state);
         loading.current = false;
+        loadedRef.current = path;
         updateStats(text);
         setSaveState("saved");
         scrollRef.current?.scrollTo({ top: 0 });
-        const titleEl = document.querySelector<HTMLTextAreaElement>(".inline-title");
+        const titleEl = scrollRef.current?.querySelector<HTMLTextAreaElement>(".inline-title");
         // Brand-new empty notes start in the title so you can name them; others in the body.
         if (!cached && text.trim() === "" && titleEl && useStore.getState().settings.showInlineTitle) {
           titleEl.focus();
@@ -223,9 +261,12 @@ export function EditorPane({ path }: { path: string }) {
       if (view.state.doc.toString() !== saved) return;
       lastSaved.current.set(p, disk);
       const head = Math.min(view.state.selection.main.head, disk.length);
-      loading.current = true;
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: disk }, selection: { anchor: head } });
-      loading.current = false;
+      // Each pane reloads itself, so this change is not mirrored to other panes.
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: disk },
+        selection: { anchor: head },
+        annotations: remoteChange.of(true),
+      });
       updateStats(disk);
     });
     return () => {

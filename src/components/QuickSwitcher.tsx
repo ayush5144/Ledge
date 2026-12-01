@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NoteMeta } from "../api";
-import { useStore } from "../store";
+import { OpenTarget, useStore } from "../store";
 
 /** Fuzzy score: every query character must appear in order. Higher is better; -1 = no match. */
 export function fuzzyScore(query: string, text: string): number {
@@ -24,7 +24,7 @@ export function fuzzyScore(query: string, text: string): number {
 
 export function QuickSwitcher() {
   const notes = useStore((s) => s.notes);
-  const history = useStore((s) => s.history);
+  const recentPaths = useStore((s) => s.recent);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -34,8 +34,7 @@ export function QuickSwitcher() {
     const q = query.trim();
     if (!q) {
       // Recently opened first, then everything else by modification time.
-      const recent = [...new Set([...history].reverse())];
-      const rank = new Map(recent.map((p, i) => [p, i]));
+      const rank = new Map(recentPaths.map((p, i) => [p, i]));
       return [...notes]
         .sort((a, b) => (rank.get(a.path) ?? 1e9) - (rank.get(b.path) ?? 1e9) || b.mtime - a.mtime)
         .slice(0, 50);
@@ -49,7 +48,7 @@ export function QuickSwitcher() {
       .sort((a, b) => b.s - a.s)
       .slice(0, 50)
       .map((x) => x.n);
-  }, [query, notes, history]);
+  }, [query, notes, recentPaths]);
 
   const exact = results.some((n) => n.title.toLowerCase() === query.trim().toLowerCase());
   const canCreate = query.trim() !== "" && !exact;
@@ -60,10 +59,10 @@ export function QuickSwitcher() {
     listRef.current?.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
-  const choose = (i: number) => {
+  const choose = (i: number, where: OpenTarget = "current") => {
     close();
-    if (i < results.length) useStore.getState().openNote(results[i].path);
-    else if (canCreate) useStore.getState().openLink(query.trim(), null);
+    if (i < results.length) useStore.getState().openNote(results[i].path, where);
+    else if (canCreate) useStore.getState().openLink(query.trim(), null, where);
   };
 
   const folder = (n: NoteMeta) => (n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : "");
@@ -85,7 +84,8 @@ export function QuickSwitcher() {
               setSelected((s) => Math.max(s - 1, 0));
             } else if (e.key === "Enter") {
               e.preventDefault();
-              if (total) choose(selected);
+              const where: OpenTarget = e.metaKey && e.altKey ? "right" : e.metaKey || e.ctrlKey ? "tab" : "current";
+              if (total) choose(selected, where);
             } else if (e.key === "Escape") close();
           }}
         />
@@ -95,7 +95,7 @@ export function QuickSwitcher() {
               key={n.path}
               className={"switcher-item" + (i === selected ? " selected" : "")}
               onMouseMove={() => setSelected(i)}
-              onClick={() => choose(i)}
+              onClick={(e) => choose(i, e.metaKey ? "tab" : "current")}
             >
               <span className="title">{n.title}</span>
               <span className="folder">{folder(n)}</span>
@@ -115,6 +115,8 @@ export function QuickSwitcher() {
         <div className="switcher-footer">
           <span><kbd>↑↓</kbd> navigate</span>
           <span><kbd>↵</kbd> open</span>
+          <span><kbd>⌘↵</kbd> new tab</span>
+          <span><kbd>⌘⌥↵</kbd> split right</span>
           <span><kbd>esc</kbd> close</span>
         </div>
       </div>

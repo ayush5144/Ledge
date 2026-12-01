@@ -34,7 +34,7 @@ export function openGraphNode(node: GNode) {
 
 export function GraphView() {
   const data = useGraphData();
-  const activePath = useStore((s) => s.activePath);
+  const activePath = useStore((s) => s.lastNotePath);
   const [query, setQuery] = useState("");
   const [fitKey, setFitKey] = useState(0);
   const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem("ledge:graph-panel") !== "closed");

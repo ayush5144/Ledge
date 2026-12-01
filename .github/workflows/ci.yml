@@ -22,5 +22,6 @@ jobs:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm test
       - run: cargo test
         working-directory: src-tauri

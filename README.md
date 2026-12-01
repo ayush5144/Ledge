@@ -27,6 +27,7 @@ model, fully open source, with Notion-style database views on the roadmap.
 - **Properties**: YAML frontmatter shown as a clean table
 - **File tree** with drag and drop, sorting, keyboard navigation and Finder import
 - Picks up edits made outside Ledge (git, sync tools, other editors)
+- **Tabs and split panes**: split right or down, drag tabs between panes, layout remembered per shelf
 - Light and dark themes, adjustable fonts and line width, native macOS menus
 
 ## Shortcuts
@@ -39,6 +40,10 @@ model, fully open source, with Notion-style database views on the roadmap.
 | Graph view | ⌘G |
 | Open shelf | ⌘⇧O |
 | Settings | ⌘, |
+| New tab / close tab | ⌘T / ⌘W |
+| Split right / down | ⌘\\ / ⌘⇧\\ |
+| Open link in new tab / split | ⌘-click / ⌘⌥-click |
+| Toggle sidebar / right panel | ⌘⌥[ / ⌘⌥] |
 | Back / forward | ⌘⌥← / ⌘⌥→ |
 
 ## Build from source

@@ -161,6 +161,13 @@ export function FileTree() {
       { label: "New note", action: () => s.newNote(dir) },
       { label: "New folder", action: () => s.newFolder(dir) },
     ];
+    if (node && !node.isDir) {
+      items.unshift(
+        { label: "Open in new tab", hint: "⌘-click", action: () => s.openNote(node.path, "tab") },
+        { label: "Open to the right", hint: "⌘⌥-click", action: () => s.openNote(node.path, "right") },
+        "separator",
+      );
+    }
     if (node) {
       items.push(
         "separator",
@@ -355,11 +362,11 @@ function Row({ node, depth, dropDir, onMenu, onDragStart }: RowProps) {
       style={{ paddingLeft: 8 + depth * 16 }}
       draggable={!isRenaming}
       onDragStart={(e) => onDragStart(e, node)}
-      onClick={() => {
+      onClick={(e) => {
         const s = useStore.getState();
         s.set({ selected: node.path });
         if (node.isDir) s.setExpanded(node.path, !isOpen);
-        else s.openNote(node.path);
+        else s.openNote(node.path, e.metaKey && e.altKey ? "right" : e.metaKey || e.ctrlKey ? "tab" : "current");
       }}
       onContextMenu={(e) => onMenu(e, node)}
     >

@@ -43,6 +43,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &[
             &item(app, "new-note", "New Note", Some("CmdOrCtrl+N"))?,
             &item(app, "new-folder", "New Folder", Some("CmdOrCtrl+Shift+N"))?,
+            &item(app, "new-tab", "New Tab", Some("CmdOrCtrl+T"))?,
             &sep()?,
             &item(app, "quick-switcher", "Open Note…", Some("CmdOrCtrl+O"))?,
             &sep()?,
@@ -50,7 +51,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &item(app, "new-shelf", "New Shelf…", None)?,
             &item(app, "close-shelf", "Close Shelf", None)?,
             &sep()?,
-            &PredefinedMenuItem::close_window(app, None)?,
+            &item(app, "close-tab", "Close Tab", Some("CmdOrCtrl+W"))?,
+            &item(app, "close-window", "Close Window", Some("CmdOrCtrl+Shift+W"))?,
         ],
     )?;
 
@@ -76,8 +78,14 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &[
             &item(app, "graph", "Graph View", Some("CmdOrCtrl+G"))?,
             &sep()?,
-            &item(app, "toggle-left", "Toggle Sidebar", Some("CmdOrCtrl+\\"))?,
-            &item(app, "toggle-right", "Toggle Right Panel", Some("CmdOrCtrl+Shift+\\"))?,
+            &item(app, "split-right", "Split Right", Some("CmdOrCtrl+\\"))?,
+            &item(app, "split-down", "Split Down", Some("CmdOrCtrl+Shift+\\"))?,
+            &sep()?,
+            &item(app, "next-tab", "Next Tab", Some("Ctrl+Tab"))?,
+            &item(app, "prev-tab", "Previous Tab", Some("Ctrl+Shift+Tab"))?,
+            &sep()?,
+            &item(app, "toggle-left", "Toggle Sidebar", Some("CmdOrCtrl+Alt+["))?,
+            &item(app, "toggle-right", "Toggle Right Panel", Some("CmdOrCtrl+Alt+]"))?,
             &sep()?,
             &item(app, "back", "Back", Some("CmdOrCtrl+Alt+Left"))?,
             &item(app, "forward", "Forward", Some("CmdOrCtrl+Alt+Right"))?,

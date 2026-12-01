@@ -54,7 +54,11 @@ export function SearchPanel() {
       </div>
       {query.trim() && hits.length === 0 && <div className="panel-note">No matches.</div>}
       {hits.map((h) => (
-        <div key={h.path} className="search-hit" onClick={() => useStore.getState().openNote(h.path)}>
+        <div
+          key={h.path}
+          className="search-hit"
+          onClick={(e) => useStore.getState().openNote(h.path, e.metaKey || e.ctrlKey ? "tab" : "current")}
+        >
           <div className="title">{h.title}</div>
           {h.snippet && (
             <div className="snippet">

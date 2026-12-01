@@ -4,20 +4,26 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { EditorState, Extension } from "@codemirror/state";
+import { Annotation, EditorState, Extension } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, keymap, placeholder, rectangularSelection } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { Frontmatter } from "./frontmatter";
 import { livePreview, WIKILINK_RE } from "./livePreview";
 import { properties } from "./properties";
 
+/** Marks transactions copied from another pane showing the same note (not saved or re-broadcast). */
+export const remoteChange = Annotation.define<boolean>();
+
+export type LinkTarget = "current" | "tab" | "right";
+
 export interface EditorHooks {
   /** Note titles (and paths without .md) for autocomplete and link styling. */
   getNotes: () => { title: string; path: string }[];
   isResolved: (target: string) => boolean;
-  openLink: (target: string) => void;
+  openLink: (target: string, where: LinkTarget) => void;
   openUrl: (url: string) => void;
-  onChange: (doc: string) => void;
+  /** `remote` is true when the change came from another pane showing the same note. */
+  onChange: (doc: string, remote: boolean) => void;
 }
 
 const highlight = HighlightStyle.define([
@@ -139,10 +145,12 @@ function linkClicks(hooks: EditorHooks) {
       const link = linkAt(view.state, pos);
       if (!link) return false;
       e.preventDefault();
-      if (link.wiki) hooks.openLink(link.wiki);
+      // ⌘-click opens in a new tab, ⌘⌥-click in a new pane to the right.
+      const where: LinkTarget = (e.metaKey || e.ctrlKey) && e.altKey ? "right" : e.metaKey || e.ctrlKey ? "tab" : "current";
+      if (link.wiki) hooks.openLink(link.wiki, where);
       else if (link.url) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(link.url)) hooks.openUrl(link.url);
-        else hooks.openLink(decodeURIComponent(link.url));
+        else hooks.openLink(decodeURIComponent(link.url), where);
       }
       return true;
     },
@@ -177,7 +185,9 @@ export function createExtensions(hooks: EditorHooks): Extension[] {
     placeholder("Start writing…"),
     keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
     EditorView.updateListener.of((u) => {
-      if (u.docChanged) hooks.onChange(u.state.doc.toString());
+      if (!u.docChanged) return;
+      const remote = u.transactions.some((t) => t.annotation(remoteChange));
+      hooks.onChange(u.state.doc.toString(), remote);
     }),
     theme,
   ];

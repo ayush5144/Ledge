@@ -2,9 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { ConfirmDialog, NewShelfHost } from "./components/Dialogs";
-import { EditorPane } from "./components/EditorPane";
 import { FilesPanel } from "./components/FileTree";
-import { GraphView } from "./components/GraphView";
 import { Icon } from "./components/Icons";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { RightPanel } from "./components/RightPanel";
@@ -12,6 +10,7 @@ import { SearchPanel } from "./components/SearchPanel";
 import { SettingsModal } from "./components/SettingsModal";
 import { pickAndOpenShelf, ShelfBar } from "./components/ShelfMenu";
 import { Welcome } from "./components/Welcome";
+import { LayoutView } from "./components/Workspace";
 import { useStore } from "./store";
 
 /** Commands shared by the menu bar and keyboard shortcuts. */
@@ -27,6 +26,8 @@ export function runCommand(id: string) {
       return s.set({ newShelfRequest: s.newShelfRequest + 1 });
     case "close-shelf":
       return hasShelf && s.closeVault();
+    case "close-window":
+      return import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().close());
   }
   if (!hasShelf) return;
   switch (id) {
@@ -40,7 +41,19 @@ export function runCommand(id: string) {
       s.set({ sidebarTab: "search", leftOpen: true });
       return setTimeout(() => document.getElementById("search-input")?.focus(), 0);
     case "graph":
-      return s.setView(s.view === "graph" ? "note" : "graph");
+      return s.toggleGraph();
+    case "new-tab":
+      return s.newTab();
+    case "close-tab":
+      return s.closeTab();
+    case "split-right":
+      return s.split("right");
+    case "split-down":
+      return s.split("bottom");
+    case "next-tab":
+      return s.cycleTab(1);
+    case "prev-tab":
+      return s.cycleTab(-1);
     case "toggle-left":
       return s.set({ leftOpen: !s.leftOpen });
     case "toggle-right":
@@ -154,6 +167,12 @@ function useShortcuts() {
       if (!mod) return;
       const key = e.key.toLowerCase();
       let id: string | null = null;
+      if (/^[1-9]$/.test(e.key) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        const n = Number(e.key);
+        useStore.getState().goToTab(n === 9 ? -1 : n - 1);
+        return;
+      }
       if (key === "n" && e.shiftKey) id = "new-folder";
       else if (key === "n") id = "new-note";
       else if (key === "o" && e.shiftKey) id = "open-shelf";
@@ -161,8 +180,14 @@ function useShortcuts() {
       else if (key === "f" && e.shiftKey) id = "search";
       else if (key === "g" && !e.shiftKey) id = "graph";
       else if (key === ",") id = "settings";
-      else if (e.key === "\\" && !e.shiftKey) id = "toggle-left";
-      else if ((e.key === "|" || e.key === "\\") && e.shiftKey) id = "toggle-right";
+      else if (key === "t" && !e.shiftKey) id = "new-tab";
+      else if (key === "w" && e.shiftKey) id = "close-window";
+      else if (key === "w") id = "close-tab";
+      else if (e.key === "\\" && !e.shiftKey) id = "split-right";
+      else if ((e.key === "|" || e.key === "\\") && e.shiftKey) id = "split-down";
+      else if (e.altKey && (e.code === "BracketLeft")) id = "toggle-left";
+      else if (e.altKey && (e.code === "BracketRight")) id = "toggle-right";
+      else if (e.ctrlKey && e.key === "Tab") id = e.shiftKey ? "prev-tab" : "next-tab";
       else if (e.altKey && e.key === "ArrowLeft") id = "back";
       else if (e.altKey && e.key === "ArrowRight") id = "forward";
       if (!id) return;
@@ -211,6 +236,9 @@ function Workspace() {
         <aside className="sidebar left" style={{ width: left.width }}>
           <div className="sidebar-top" data-tauri-drag-region>
             <div className="spacer" data-tauri-drag-region />
+            <button className="icon-btn" title="Hide sidebar (⌘⌥[)" onClick={() => runCommand("toggle-left")}>
+              <Icon.SidebarLeft />
+            </button>
           </div>
           <div className="sidebar-tabs">
             <button className={s.sidebarTab === "files" ? "on" : ""} onClick={() => s.set({ sidebarTab: "files" })}>
@@ -230,94 +258,23 @@ function Workspace() {
       )}
 
       <main className="main">
-        <div className={"topbar" + (s.leftOpen ? "" : " no-left")} data-tauri-drag-region>
-          <button className="icon-btn" title="Toggle sidebar (⌘\)" onClick={() => runCommand("toggle-left")}>
-            <Icon.SidebarLeft />
-          </button>
-          <button className="icon-btn" title="Back (⌘⌥←)" disabled={s.historyIndex <= 0} onClick={s.back}>
-            <Icon.Back />
-          </button>
-          <button
-            className="icon-btn"
-            title="Forward (⌘⌥→)"
-            disabled={s.historyIndex >= s.history.length - 1}
-            onClick={s.forward}
-          >
-            <Icon.Forward />
-          </button>
-          <Breadcrumbs />
-          {s.view === "note" && (
-            <button className="icon-btn" title="Toggle right panel (⌘⇧\)" onClick={() => runCommand("toggle-right")}>
-              <Icon.SidebarRight />
-            </button>
-          )}
-        </div>
-        {s.view === "graph" ? (
-          <GraphView />
-        ) : s.activePath ? (
-          <EditorPane path={s.activePath} />
-        ) : (
-          <EmptyState />
-        )}
+        <LayoutView node={s.layout} />
       </main>
 
-      {s.rightOpen && s.view === "note" && (
+      {s.rightOpen && (
         <aside className="sidebar right" style={{ width: right.width }}>
           <div className={"resizer" + (right.dragging ? " dragging" : "")} onMouseDown={right.onMouseDown} />
+          <div className="sidebar-top right" data-tauri-drag-region>
+            <div className="spacer" data-tauri-drag-region />
+            <button className="icon-btn" title="Hide right panel (⌘⌥])" onClick={() => runCommand("toggle-right")}>
+              <Icon.SidebarRight />
+            </button>
+          </div>
           <RightPanel />
         </aside>
       )}
 
       {s.switcherOpen && <QuickSwitcher />}
-    </div>
-  );
-}
-
-function Breadcrumbs() {
-  const view = useStore((s) => s.view);
-  const activePath = useStore((s) => s.activePath);
-  if (view === "graph")
-    return (
-      <div className="crumbs" data-tauri-drag-region>
-        <b>Graph view</b>
-      </div>
-    );
-  if (!activePath) return <div className="crumbs" data-tauri-drag-region />;
-  const parts = activePath.replace(/\.md$/i, "").split("/");
-  return (
-    <div className="crumbs" data-tauri-drag-region>
-      {parts.slice(0, -1).map((p, i) => (
-        <span key={i}>
-          <button
-            className="crumb"
-            title="Show in file tree"
-            onClick={() => useStore.getState().reveal(parts.slice(0, i + 1).join("/"))}
-          >
-            {p}
-          </button>
-          <span className="crumb-sep">/</span>
-        </span>
-      ))}
-      <b>{parts[parts.length - 1]}</b>
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="empty-state" data-tauri-drag-region>
-      <div className="shortcuts">
-        <span>New note</span>
-        <span><kbd>⌘N</kbd></span>
-        <span>Open note</span>
-        <span><kbd>⌘O</kbd></span>
-        <span>Search</span>
-        <span><kbd>⌘⇧F</kbd></span>
-        <span>Graph view</span>
-        <span><kbd>⌘G</kbd></span>
-        <span>Settings</span>
-        <span><kbd>⌘,</kbd></span>
-      </div>
     </div>
   );
 }

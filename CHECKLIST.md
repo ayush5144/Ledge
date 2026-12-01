@@ -77,6 +77,14 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Collapsible graph settings panel
 
 ## Phase 3: Connected notes (v0.2)
+- [x] Tabs in every pane: ⌘T new, ⌘W close, ⌃Tab cycle, ⌘1–9 jump, middle-click close, pin, drag to reorder
+- [x] Split right (⌘\\) and split down (⌘⇧\\) from the tab menu, ⋮ menu and menu bar
+- [x] Drag a tab (or a note from the tree) to a pane edge to split there, with a drop preview
+- [x] ⌘-click opens in a new tab, ⌘⌥-click in a split (links, tree, search, switcher)
+- [x] Resizable dividers; closing a pane's last tab closes the pane
+- [x] The same note in two panes stays in sync as you type (undo too)
+- [x] Graph view opens as a tab; layout is remembered per shelf
+- [x] Unit tests for the layout model (Vitest)
 - [ ] Style `#tags` in the editor; click a tag to search for it
 - [ ] Tags pane with counts; click to search
 - [ ] Daily notes (Cmd+D) with configurable folder and format
@@ -84,7 +92,6 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [ ] Paste and drop images into `attachments/`; render inline
 - [ ] Command palette (Cmd+P)
 - [ ] Renaming a note updates every link to it
-- [ ] Tabs or note history
 - [ ] Outline (heading) panel
 
 ## Phase 4: Knowledge database (v0.3)

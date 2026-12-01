@@ -23,7 +23,7 @@ cd src-tauri && cargo test     # Rust unit tests
 ## Pull requests
 
 - Keep each PR focused on one change, and describe what it does and how you tested it.
-- Run `pnpm build` and `cargo test` before opening it; CI runs both.
+- Run `pnpm build`, `pnpm test` and `cargo test` before opening it; CI runs them all.
 - Include a screenshot or short clip for UI changes.
 
 ## Reporting bugs

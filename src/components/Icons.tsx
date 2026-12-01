@@ -147,4 +147,21 @@ export const Icon = {
       <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
     </svg>
   ),
+  Plus: (p: P) => (
+    <svg {...base(p)}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  More: (p: P) => (
+    <svg {...base(p)}>
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </svg>
+  ),
+  Pin: (p: P) => (
+    <svg {...base(p)}>
+      <path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z" />
+    </svg>
+  ),
 };
