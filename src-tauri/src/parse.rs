@@ -107,6 +107,12 @@ fn mask_inline_code(line: &str) -> String {
     out
 }
 
+/// Replace `[[wikilinks]]` and `[text](links)` with spaces of the same byte length.
+pub fn mask_links(src: &str) -> String {
+    static LINKS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"!?\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)").unwrap());
+    LINKS.replace_all(src, |c: &regex::Captures| blank(&c[0])).into_owned()
+}
+
 pub fn normalize_key(target: &str) -> String {
     let t = target.trim().replace('\\', "/");
     let t = t.trim_start_matches("./").trim_start_matches('/');

@@ -16,6 +16,7 @@ type SaveState = "saved" | "pending" | "error";
 
 /** Every mounted editor, so edits can be mirrored into other panes showing the same note. */
 const openViews = new Map<string, { path: () => string | null; view: EditorView }>();
+if (import.meta.env.DEV) (window as unknown as { __ledgeViews: typeof openViews }).__ledgeViews = openViews;
 /** Saves in flight, so a note opened elsewhere waits for them instead of reading stale text. */
 const pendingWrites = new Map<string, Promise<unknown>>();
 

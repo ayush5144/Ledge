@@ -34,6 +34,13 @@ export interface Backlink {
   contexts: string[];
 }
 
+export interface Mention {
+  path: string;
+  title: string;
+  context: string;
+  text: string;
+}
+
 export interface GraphNode {
   id: string;
   title: string;
@@ -124,6 +131,7 @@ export const api = {
   noteList: () => invoke<NoteMeta[]>("note_list"),
   search: (query: string, limit?: number) => invoke<SearchHit[]>("search", { query, limit }),
   backlinks: (path: string) => invoke<Backlink[]>("backlinks", { path }),
+  unlinkedMentions: (path: string) => invoke<Mention[]>("unlinked_mentions", { path }),
   graph: () => invoke<GraphData>("graph"),
   tags: () => invoke<TagCount[]>("tags"),
   resolveLink: (target: string) => invoke<string | null>("resolve_link", { target }),

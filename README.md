@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon.png" width="128" alt="Ledge icon"></p>
+<p align="center"><img src="assets/logo.svg" width="150" alt="Ledge logo: a hand-cut capital L whose foot juts out like a rock ledge, with round specs resting on it"></p>
 
 # Ledge
 
@@ -27,6 +27,9 @@ model, fully open source, with Notion-style database views on the roadmap.
 - **Backlinks** and a **local graph** for the current note; a **global graph view** with filters
 - **Full-text search** (SQLite FTS5) and a fuzzy **quick switcher**
 - **Properties**: YAML frontmatter shown as a clean table
+- **Callouts** like Obsidian (`> [!tip] Title`), with colours and icons per type
+- **Backlinks** with a filter, plus **unlinked mentions** you can turn into links in one click
+- Editing niceties: auto-paired brackets, wrap selection, ⌘B / ⌘I / ⌘K, ⌘Enter to tick tasks, paste a URL onto text to link it
 - **File tree** with drag and drop, sorting, keyboard navigation and Finder import
 - Picks up edits made outside Ledge (git, sync tools, other editors)
 - **Tabs and split panes**: split right or down, drag tabs between panes, layout remembered per shelf
@@ -48,6 +51,9 @@ model, fully open source, with Notion-style database views on the roadmap.
 | Open link in new tab / split | ⌘-click / ⌘⌥-click |
 | Toggle sidebar / right panel | ⌘⌥[ / ⌘⌥] |
 | Back / forward | ⌘⌥← / ⌘⌥→ |
+| Bold / italic / strikethrough / link | ⌘B / ⌘I / ⌘⇧X / ⌘K |
+| Toggle task checkbox | ⌘Enter |
+| Move line up / down | ⌥↑ / ⌥↓ |
 
 ## Build from source
 

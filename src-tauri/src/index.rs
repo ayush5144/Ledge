@@ -35,6 +35,17 @@ pub struct Backlink {
     pub contexts: Vec<String>,
 }
 
+/// A plain-text mention of a note's title in another note (not linked yet).
+#[derive(Serialize)]
+pub struct Mention {
+    pub path: String,
+    pub title: String,
+    /// The full line, as written, containing the mention.
+    pub context: String,
+    /// The text that matched (may differ in case from the title).
+    pub text: String,
+}
+
 #[derive(Serialize)]
 pub struct GraphNode {
     pub id: String,
@@ -258,6 +269,39 @@ impl Index {
         Ok(grouped)
     }
 
+    /// Notes that mention `path`'s title in plain text without linking to it.
+    pub fn unlinked_mentions(&self, path: &str) -> Result<Vec<Mention>> {
+        let title = title_of(path);
+        if title.chars().count() < 2 {
+            return Ok(vec![]);
+        }
+        let linked: HashSet<String> = self.backlinks(path)?.into_iter().map(|b| b.path).collect();
+        let phrase = format!("\"{}\"", title.replace('"', ""));
+        let mut stmt = self.conn.prepare("SELECT path, body FROM notes_fts WHERE notes_fts MATCH ?1 LIMIT 200")?;
+        let rows = stmt.query_map([&phrase], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        let pattern = regex::Regex::new(&format!(r"(?i)(^|[^\p{{L}}\p{{N}}_]){}($|[^\p{{L}}\p{{N}}_])", regex::escape(&title)))?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (src, body) = row?;
+            if src == path || linked.contains(&src) {
+                continue;
+            }
+            let masked = crate::parse::mask_links(&crate::parse::mask_code(&body));
+            for (line, original) in masked.lines().zip(body.lines()) {
+                if let Some(m) = pattern.captures(line) {
+                    let whole = m.get(0).unwrap();
+                    let start = whole.start() + m.get(1).map_or(0, |g| g.len());
+                    let end = start + title.len();
+                    if let Some(text) = original.get(start..end) {
+                        out.push(Mention { title: title_of(&src), path: src.clone(), context: original.trim().to_string(), text: text.to_string() });
+                    }
+                }
+            }
+        }
+        out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+        Ok(out)
+    }
+
     pub fn graph(&self) -> Result<Graph> {
         let notes = self.notes()?;
         let resolver = Resolver::new(notes.iter().map(|n| n.path.clone()));
@@ -353,6 +397,15 @@ mod tests {
         assert_eq!(hits[0].path, "folder/B.md");
 
         assert_eq!(idx.tags().unwrap()[0].tag, "x");
+
+        idx.upsert("Deep Work.md", 1, "a note").unwrap();
+        idx.upsert("C.md", 1, "Talks about deep work, plus `Deep Work` in code and [[Deep Work]] linked").unwrap();
+        idx.upsert("D.md", 1, "Mentions deep work here\nand [[Deep Work|this]] but Deep Work again\nand deep workflow (no match)").unwrap();
+        idx.upsert("E.md", 1, "Plain DEEP WORK mention").unwrap();
+        let m = idx.unlinked_mentions("Deep Work.md").unwrap();
+        // C and D link to it already, so only E counts.
+        assert_eq!(m.iter().map(|x| x.path.as_str()).collect::<Vec<_>>(), vec!["E.md"]);
+        assert_eq!(m[0].text, "DEEP WORK");
 
         idx.remove("A.md").unwrap();
         assert!(idx.backlinks("folder/B.md").unwrap().is_empty());

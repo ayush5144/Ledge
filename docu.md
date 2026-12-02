@@ -62,3 +62,10 @@
 - GraphCanvas.tsx: grey uniform-ish dots, hairline links, zoom-scaled fading labels, accent only on hover; centre and collision forces (d3-force); no ring on the current note
 - GraphView.tsx: new defaults (settings key v2); styles.css: graph colours for light and dark
 - docs/architecture.md: Graph section rewritten
+
+## 2026-12-02 — Callouts, backlinks search and mentions, editing keys, logo
+
+- New editor/callouts.ts (live-preview callouts) and editor/keys.ts (auto-pairs, wrap selection, ⌘B/⌘I/⌘⇧X/⌘K, ⌘Enter, paste link); setup.ts: `[[` works with auto-pairing; quote colour moved to `.cm-quote`
+- New components/BacklinksPanel.tsx; index.rs `unlinked_mentions` + test; parse.rs `mask_links`; vault.rs command
+- New assets/make_logo.py, assets/logo.svg, logo-wordmark.svg; README uses the logo; mockups/logo/
+- scripts/selftest/editing.js; docs/architecture.md (Editor, Backlinks), README.md (features, shortcuts), CHECKLIST.md (Phase 3.5), CLAUDE.md (logo, self-tests)

@@ -611,3 +611,39 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .drag-label-action { font-size: 12.5px; color: #a9a6b4; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drop-zone { border: 0; background: var(--accent-soft); border-radius: 10px; }
 .tab.insert-before::before, .tab.insert-after::after { width: 3px; }
+
+/* ---------- Callouts (> [!type] Title) ---------- */
+.cm-callout {
+  background: rgba(var(--callout), 0.1); border-left: 3px solid rgb(var(--callout));
+  padding: 0 16px !important; color: var(--text);
+}
+.cm-callout-first { border-top-right-radius: 6px; padding-top: 8px !important; }
+.cm-callout-last { border-bottom-right-radius: 6px; padding-bottom: 8px !important; }
+.cm-callout-first, .cm-callout-title { color: rgb(var(--callout)); font-weight: 600; }
+.cm-callout-head { display: inline-flex; align-items: center; gap: 8px; color: rgb(var(--callout)); vertical-align: -2px; margin-right: 6px; }
+.cm-callout-head svg { flex-shrink: 0; }
+.cm-callout-default-title { font-weight: 600; }
+
+/* ---------- Backlinks panel ---------- */
+.backlinks { padding: 0 6px 16px; }
+.bl-search { margin: 2px 4px 8px; }
+.bl-search .icon-btn { width: 20px; height: 20px; }
+.bl-search .icon-btn svg { width: 12px; height: 12px; }
+.bl-section-head {
+  display: flex; align-items: center; gap: 4px; padding: 10px 8px 4px; font-size: 12px; font-weight: 600; color: var(--text-muted);
+}
+.bl-section-head span { margin-left: auto; color: var(--text-faint); font-weight: 500; }
+.bl-section-head.clickable { cursor: pointer; border-radius: 6px; }
+.bl-section-head.clickable:hover { color: var(--text); }
+.bl-section-head .chev, .bl-group-head .chev { width: 14px; height: 14px; color: var(--text-faint); transition: transform 0.12s; }
+.bl-section-head .chev.open, .bl-group-head .chev.open { transform: rotate(90deg); }
+.bl-group { margin: 2px 0 6px; }
+.bl-group-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.bl-group-head:hover { background: var(--bg-hover); }
+.bl-title { font-weight: 500; color: var(--text-strong); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-title:hover { color: var(--accent); }
+.bl-count { font-size: 11px; color: var(--text-faint); }
+.bl-line { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 2px 20px; padding: 6px 8px; border-radius: 6px; background: var(--bg-hover); cursor: pointer; }
+.bl-line:hover { background: var(--bg-active); }
+.bl-line .ctx { flex: 1; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; word-break: break-word; margin: 0; }
+.bl-link { flex-shrink: 0; padding: 2px 8px; font-size: 12px; }

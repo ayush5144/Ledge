@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run one or all self-tests in the running dev app (see scripts/dev-eval.sh).
 cd "$(dirname "$0")"
-tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(delete-undo panes tree-drag graph)
+tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(delete-undo panes tree-drag graph editing)
 status=0
 for t in "${tests[@]}"; do
   echo "== $t"

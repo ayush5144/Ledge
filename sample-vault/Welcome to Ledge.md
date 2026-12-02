@@ -11,6 +11,9 @@ Ledge keeps your notes as **plain Markdown files** in a folder you own. No lock-
 ## How it works
 Every note is a `.md` file. Links like [[Zettelkasten]] connect ideas, and the **backlinks** panel on the right shows which notes point here.
 
-> Files are the source of truth. Everything else is a cache.
+> [!tip] Files are the source of truth
+> Everything else (search index, graph, backlinks) is a cache Ledge can rebuild.
 
-Tags work too: #getting-started
+> [!warning]
+> Callouts work like in Obsidian: `> [!note]`, `[!tip]`, `[!warning]`, `[!danger]`, `[!example]` and more.
+

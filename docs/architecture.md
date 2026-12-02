@@ -44,7 +44,14 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 - Autosave 400 ms after typing. Saves in flight are tracked so another pane opening the same note waits for them.
 - The same note in two panes: local changes are mirrored to the other views (annotated `remoteChange`, not added to their undo history, not saved twice).
 - Live preview hides Markdown syntax off the active line; frontmatter is parsed as its own block and shown as a Properties table unless the cursor is inside it.
+- Callouts (`editor/callouts.ts`): a blockquote starting `> [!type] Title` is drawn as a tinted box in the type's colour with an icon (Obsidian's types and aliases; unknown types look like `note`).
+- Editing keys (`editor/keys.ts`): auto-pairs `( [ { " \``` (not apostrophes), typing a pair/marker with text selected wraps it, ⌘B / ⌘I / ⌘⇧X / ⌘K formatting, ⌘Enter toggles a task, pasting a URL over a selection makes a link. `[[` gives `[[]]` with or without auto-pairing.
 - External edits: on `vault-changed` for the open note, the editor reloads from disk unless it has unsaved edits.
+
+## Backlinks (`components/BacklinksPanel.tsx`, `index.rs`)
+
+- Linked mentions: notes whose links resolve to the open note, with the linking lines. A filter box narrows notes and lines.
+- Unlinked mentions (loaded when expanded): `Index::unlinked_mentions` finds notes whose text contains the title (FTS phrase match, then a word-boundary regex outside code and links), skipping notes that already link. **Link** rewrites that occurrence as `[[Title]]` or `[[Title|text]]`.
 
 ## Trash (`trash.rs`, `components/TrashView.tsx`)
 

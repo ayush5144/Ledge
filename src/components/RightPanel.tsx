@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, Backlink, GraphData } from "../api";
+import { GraphData } from "../api";
 import { useStore } from "../store";
+import { BacklinksPanel } from "./BacklinksPanel";
 import { GraphCanvas } from "./GraphCanvas";
 import { openGraphNode, useGraphData } from "./GraphView";
 
@@ -31,17 +32,11 @@ function neighbourhood(data: GraphData, center: string, depth: number): GraphDat
 
 export function RightPanel() {
   const activePath = useStore((s) => s.activePath);
-  const revision = useStore((s) => s.revision);
   const graph = useGraphData();
   const [depth, setDepth] = useState(() => Number(localStorage.getItem("ledge:local-depth") ?? 1));
-  const [backlinks, setBacklinks] = useState<Backlink[]>([]);
 
   useEffect(() => localStorage.setItem("ledge:local-depth", String(depth)), [depth]);
 
-  useEffect(() => {
-    if (!activePath) return setBacklinks([]);
-    api.backlinks(activePath).then(setBacklinks).catch(() => setBacklinks([]));
-  }, [activePath, revision]);
 
   const notes = useStore((s) => s.notes);
   const local = useMemo(() => {
@@ -83,46 +78,9 @@ export function RightPanel() {
         </div>
       </div>
       <div className="panel-section" style={{ flex: 1, overflow: "auto" }}>
-        <div className="panel-heading">
-          Backlinks <span>{backlinks.length || ""}</span>
-        </div>
-        {activePath && backlinks.length === 0 && <div className="panel-note">No notes link here yet.</div>}
-        {backlinks.map((b) => (
-          <div key={b.path} className="backlink" onClick={() => useStore.getState().openNote(b.path)}>
-            <div className="title">{b.title}</div>
-            {b.contexts.slice(0, 3).map((c, i) => (
-              <div key={i} className="ctx">
-                <LinkedText text={c} />
-              </div>
-            ))}
-          </div>
-        ))}
+        <div className="panel-heading">Backlinks</div>
+        <BacklinksPanel />
       </div>
-    </>
-  );
-}
-
-/** Show [[Target|alias]] as styled link text and `code` as code, instead of raw syntax. */
-function LinkedText({ text }: { text: string }) {
-  const clean = text.replace(/^#+\s|^[-*+]\s(\[.\]\s)?|^>\s?/, "");
-  // Split out inline code first, so brackets inside it are not read as links.
-  const chunks = clean.split(/(`[^`]*`)/);
-  return (
-    <>
-      {chunks.map((chunk, ci) => {
-        if (chunk.startsWith("`") && chunk.endsWith("`") && chunk.length > 1)
-          return <code key={ci} className="ctx-code">{chunk.slice(1, -1)}</code>;
-        return chunk.split(/(!?\[\[[^\]]+\]\])/).map((p, i) => {
-          const m = /^!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(p);
-          return m ? (
-            <span key={`${ci}-${i}`} className="ctx-link">
-              {m[2] ?? m[1].split(/[#^]/)[0]}
-            </span>
-          ) : (
-            <span key={`${ci}-${i}`}>{p.replace(/\*\*|__/g, "")}</span>
-          );
-        });
-      })}
     </>
   );
 }

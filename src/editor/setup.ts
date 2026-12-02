@@ -4,10 +4,11 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { Annotation, EditorState, Extension } from "@codemirror/state";
+import { Annotation, EditorState, Extension, Prec } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, keymap, placeholder, rectangularSelection } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { Frontmatter } from "./frontmatter";
+import { editingKeys } from "./keys";
 import { livePreview, WIKILINK_RE } from "./livePreview";
 import { properties } from "./properties";
 
@@ -33,7 +34,6 @@ const highlight = HighlightStyle.define([
   { tag: t.strikethrough, textDecoration: "line-through", color: "var(--text-muted)" },
   { tag: t.monospace, fontFamily: "var(--font-mono)", fontSize: "0.9em" },
   { tag: [t.link, t.url], color: "var(--accent)" },
-  { tag: t.quote, color: "var(--text-muted)" },
   { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: "var(--text-faint)" },
   // code inside fenced blocks
   { tag: t.keyword, color: "var(--code-keyword)" },
@@ -157,13 +157,16 @@ function linkClicks(hooks: EditorHooks) {
   });
 }
 
-/** Typing `[[` adds the closing `]]` and opens the note picker. */
-const closeWikilink = EditorView.inputHandler.of((view, from, to, text) => {
-  if (text !== "[" || view.state.doc.sliceString(from - 1, from) !== "[") return false;
-  view.dispatch({ changes: { from, to, insert: "[]]" }, selection: { anchor: from + 1 } });
-  startCompletion(view);
-  return true;
-});
+/** Typing `[[` gives `[[]]` (whether or not the first `]` was auto-paired) and opens the note picker. */
+const closeWikilink = Prec.highest(
+  EditorView.inputHandler.of((view, from, to, text) => {
+    if (text !== "[" || from !== to || view.state.doc.sliceString(from - 1, from) !== "[") return false;
+    const autoClosed = view.state.doc.sliceString(to, to + 1) === "]";
+    view.dispatch({ changes: { from, to, insert: autoClosed ? "[]" : "[]]" }, selection: { anchor: from + 1 } });
+    startCompletion(view);
+    return true;
+  }),
+);
 
 export function createExtensions(hooks: EditorHooks): Extension[] {
   return [
@@ -179,6 +182,7 @@ export function createExtensions(hooks: EditorHooks): Extension[] {
     highlightSelectionMatches(),
     autocompletion({ override: [wikilinkCompletions(hooks)], icons: false }),
     closeWikilink,
+    ...editingKeys(),
     livePreview({ isResolved: hooks.isResolved }),
     properties,
     linkClicks(hooks),

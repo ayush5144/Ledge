@@ -2,6 +2,7 @@
 import { syntaxTree } from "@codemirror/language";
 import { EditorState, Range, StateEffect } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
+import { CALLOUT_RE, CalloutHeadWidget, calloutStyle } from "./callouts";
 
 /** Dispatch this to force decorations to rebuild (e.g. when the note list changes). */
 export const refreshDecorations = StateEffect.define<null>();
@@ -116,7 +117,27 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
         if (name === "Blockquote") {
           const first = doc.lineAt(node.from).number;
           const last = doc.lineAt(node.to).number;
-          for (let i = first; i <= last; i++) decos.push(Decoration.line({ class: "cm-quote" }).range(doc.line(i).from));
+          const head = CALLOUT_RE.exec(doc.line(first).text);
+          if (!head) {
+            for (let i = first; i <= last; i++) decos.push(Decoration.line({ class: "cm-quote" }).range(doc.line(i).from));
+            return;
+          }
+          // Callout: `> [!type] Title` — a tinted box in the type's colour.
+          const [, prefix, type, , title] = head;
+          const style = `--callout: ${calloutStyle(type).rgb}`;
+          for (let i = first; i <= last; i++) {
+            const cls = ["cm-callout", i === first && "cm-callout-first", i === last && "cm-callout-last"].filter(Boolean).join(" ");
+            decos.push(Decoration.line({ class: cls, attributes: { style } }).range(doc.line(i).from));
+          }
+          const line = doc.line(first);
+          const markerFrom = line.from + prefix.length;
+          const markerTo = line.to - title.length;
+          if (!isActive(line.from, line.to)) {
+            // Hide `[!type]` (the `> ` is hidden by the QuoteMark rule) and show the icon instead.
+            const label = title.trim() ? null : type[0].toUpperCase() + type.slice(1).toLowerCase();
+            decos.push(Decoration.replace({ widget: new CalloutHeadWidget(type, label) }).range(markerFrom, markerTo));
+          }
+          if (title.trim()) decos.push(Decoration.mark({ class: "cm-callout-title" }).range(markerTo, line.to));
           return;
         }
         if (name === "InlineCode") {

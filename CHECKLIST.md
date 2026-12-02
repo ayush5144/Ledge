@@ -102,6 +102,14 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [ ] Renaming a note updates every link to it
 - [ ] Outline (heading) panel
 
+## Phase 3.5: Reading and writing comfort
+- [x] Callouts (`> [!type] Title`) with Obsidian's types, colours and icons
+- [x] Backlinks filter; linked and unlinked mentions; one-click Link for unlinked mentions
+- [x] Auto-pair brackets, wrap selection, ⌘B/⌘I/⌘⇧X/⌘K, ⌘Enter task toggle, paste URL as link
+- [x] Logo: the L-ledge mark (assets/logo.svg) and wordmark
+- [ ] Render Markdown tables
+- [ ] Foldable callouts (`[!note]-`)
+
 ## Phase 4: Knowledge database (v0.3)
 - [ ] Property editor above the note (text, number, date, checkbox, select, list, link)
 - [ ] Properties indexed in SQLite with types

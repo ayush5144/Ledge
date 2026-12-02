@@ -185,6 +185,19 @@ const handlers: Record<string, (a: any) => unknown> = {
         title: title(p),
         contexts: n.content.split("\n").filter((line) => [...line.matchAll(WIKI)].some((m) => resolve(m[1]) === path)),
       })),
+  unlinked_mentions: ({ path }) => {
+    const t = title(path);
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}_])(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?=$|[^\\p{L}\\p{N}_])`, "iu");
+    const out: { path: string; title: string; context: string; text: string }[] = [];
+    for (const [p, n] of notes) {
+      if (p === path || linksOf(n.content).some((l) => resolve(l) === path)) continue;
+      for (const line of stripCode(n.content).replace(/\[\[[^\]]*\]\]/g, " ").split("\n")) {
+        const m = re.exec(line);
+        if (m) out.push({ path: p, title: title(p), context: line.trim(), text: m[2] });
+      }
+    }
+    return out;
+  },
   graph: () => {
     const nodes = new Map<string, { id: string; title: string; ghost: boolean; degree: number }>();
     for (const p of notes.keys()) nodes.set(p, { id: p, title: title(p), ghost: false, degree: 0 });

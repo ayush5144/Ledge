@@ -1,6 +1,6 @@
 //! Vault: a folder of Markdown files. File operations, scanning, watching and the Tauri commands.
 
-use crate::index::{self, Backlink, Graph, Index, NoteMeta, SearchHit, TagCount};
+use crate::index::{self, Backlink, Graph, Index, Mention, NoteMeta, SearchHit, TagCount};
 use anyhow::{anyhow, bail, Context, Result};
 use notify_debouncer_mini::{new_debouncer, notify::RecursiveMode, DebounceEventResult, Debouncer};
 use serde::{Deserialize, Serialize};
@@ -614,6 +614,11 @@ pub fn search(state: State<AppState>, query: String, limit: Option<u32>) -> CmdR
 #[tauri::command]
 pub fn backlinks(state: State<AppState>, path: String) -> CmdResult<Vec<Backlink>> {
     (|| vault(&state)?.1.lock().unwrap().backlinks(&path))().map_err(err)
+}
+
+#[tauri::command]
+pub fn unlinked_mentions(state: State<AppState>, path: String) -> CmdResult<Vec<Mention>> {
+    (|| vault(&state)?.1.lock().unwrap().unlinked_mentions(&path))().map_err(err)
 }
 
 #[tauri::command]

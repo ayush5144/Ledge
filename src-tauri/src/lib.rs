@@ -44,6 +44,7 @@ pub fn run() {
             vault::note_list,
             vault::search,
             vault::backlinks,
+            vault::unlinked_mentions,
             vault::graph,
             vault::tags,
             vault::resolve_link,
