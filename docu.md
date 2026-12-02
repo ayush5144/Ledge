@@ -69,3 +69,7 @@
 - New components/BacklinksPanel.tsx; index.rs `unlinked_mentions` + test; parse.rs `mask_links`; vault.rs command
 - New assets/make_logo.py, assets/logo.svg, logo-wordmark.svg; README uses the logo; mockups/logo/
 - scripts/selftest/editing.js; docs/architecture.md (Editor, Backlinks), README.md (features, shortcuts), CHECKLIST.md (Phase 3.5), CLAUDE.md (logo, self-tests)
+
+## 2026-12-02 — Folder clicks like Obsidian
+
+- FileTree.tsx + styles.css: clicking a folder only opens or closes it (no outline, no highlight); the selection ring shows only during keyboard navigation (`.tree.kbd`)

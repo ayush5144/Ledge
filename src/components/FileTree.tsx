@@ -124,6 +124,8 @@ export function FileTree() {
   const [dropDir, setDropDir] = useState<string | null>(null);
   /** The row under the pointer while dragging (drawn as a solid accent bar). */
   const [dropRow, setDropRow] = useState<string | null>(null);
+  /** The selection ring is for keyboard navigation only; the mouse just gets a soft highlight. */
+  const [keyboardNav, setKeyboardNav] = useState(false);
   const dragged = useRef<string | null>(null);
   const hoverTimer = useRef<{ path: string; timer: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -281,6 +283,7 @@ export function FileTree() {
   // ----- keyboard -----
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "F2"].includes(e.key)) setKeyboardNav(true);
     if (useStore.getState().renaming) return;
     const s = useStore.getState();
     const i = visible.findIndex((n) => n.path === s.selected);
@@ -325,7 +328,8 @@ export function FileTree() {
   return (
     <div
       ref={containerRef}
-      className={"tree" + (dropDir === ROOT ? " drop-root" : "")}
+      className={"tree" + (dropDir === ROOT ? " drop-root" : "") + (keyboardNav ? " kbd" : "")}
+      onMouseDown={() => keyboardNav && setKeyboardNav(false)}
       tabIndex={0}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => showMenu(e, null)}

@@ -348,7 +348,9 @@ mark { background: var(--search-match); color: inherit; border-radius: 2px; padd
   border-left: 1px solid var(--border);
 }
 .tree-row .chev-space { width: 16px; flex-shrink: 0; }
-.tree:focus-visible .tree-row.selected:not(.active), .tree:focus .tree-row.selected:not(.active) { box-shadow: inset 0 0 0 1px var(--accent); }
+/* Like Obsidian: clicking a folder only opens or closes it. The selection is shown only while
+   navigating with the keyboard (arrow keys), as an accent ring. */
+.tree.kbd:focus .tree-row.selected:not(.active) { box-shadow: inset 0 0 0 1px var(--accent); }
 .drag-ghost {
   position: fixed; top: -1000px; left: -1000px; padding: 5px 12px; border-radius: 7px;
   background: var(--bg-elevated); color: var(--text-strong); box-shadow: var(--shadow);
