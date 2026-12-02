@@ -81,3 +81,9 @@
 - vault.rs: dev builds use `config-dev.json`; vite.config.ts/main.tsx expose the sample shelf path to self-tests
 - scripts/selftest: `_lib.js` refuses non-sample shelves and starts from one pane; new `lists.js`, `markdown-audit.js`; `graph.js` checks a lone note; `editing.js` targets the right editor
 - docs/architecture.md: Settings, Editor (lists), Graph, Dev self-test bridge; CLAUDE.md: self-tests, Markdown audit; CHECKLIST.md: Phase 3.5 items and measured gaps
+
+## 2026-12-02 — Fix: bullet dots pulled to the left on list lines
+
+- styles.css: `.cm-line > * { text-indent: 0 }` — the hanging indent's negative text-indent was inherited by the bullet (inline-block) and drew the dot left of its box (Obsidian 1.15 has the same reset)
+- scripts/selftest/lists.js: now measures the bullet dot itself (top level at 0, nested at 2.25em), not just its box
+- docs/architecture.md: Editor (lists) notes the reset

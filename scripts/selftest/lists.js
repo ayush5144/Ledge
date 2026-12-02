@@ -33,6 +33,17 @@ lines.forEach((line, i) => {
   const off = rows.slice(1).map((x) => Math.round(x - textStart));
   check(`${name}: ${rows.length} rows, wrapped rows line up with its first word`, rows.length > 1 && off.every((d) => Math.abs(d) <= 2), off);
 });
+// The bullet dot itself (not just its box) sits where its level starts: 0, 2.25em, 4.5em...
+const dot = (line) => {
+  const b = line.querySelector(".cm-bullet");
+  if (!b) return null;
+  const r = document.createRange(); r.selectNodeContents(b);
+  return Math.round(r.getBoundingClientRect().left - line.getBoundingClientRect().left);
+};
+const em = parseFloat(getComputedStyle(document.querySelector(".pane .cm-content")).fontSize);
+const top = lines[0], nested = lines[2];
+check("top-level bullet dot at the left edge", Math.abs(dot(top)) <= 2, dot(top));
+check("nested bullet dot one level (2.25em) in", Math.abs(dot(nested) - 2.25 * em) <= 3, { dot: dot(nested), expected: Math.round(2.25 * em) });
 await I("dev_snapshot", { name: "lists" });
 await purge(path);
 return report();
