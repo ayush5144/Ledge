@@ -68,6 +68,47 @@ export interface LinkInfo {
   isResolved: (target: string) => boolean;
 }
 
+// ---- Hanging indents for list items ----
+let measureCtx: CanvasRenderingContext2D | null = null;
+/** Width in px of `text` in the editor's own font. */
+function textWidth(view: EditorView, text: string): number {
+  if (!text) return 0;
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  const cs = getComputedStyle(view.contentDOM);
+  measureCtx!.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return measureCtx!.measureText(text).width;
+}
+const BULLET_EM = 0.8; // .cm-bullet width
+/** Nested list levels step in by 2.25em, the same as Obsidian 1.15 (--list-indent = .5625em × 4).
+ *  A level is one tab or two spaces (Ledge indents lists with two spaces). */
+const LEVEL_EM = 2.25;
+const fontPx = (view: EditorView) => parseFloat(getComputedStyle(view.contentDOM).fontSize) || 16;
+const indentWidth = (view: EditorView, indent: string) => {
+  const tabs = (indent.match(/\t/g) ?? []).length;
+  const spaces = indent.length - tabs;
+  return (tabs + spaces / 2) * LEVEL_EM * fontPx(view);
+};
+/** letter-spacing that makes `indent` exactly indentWidth wide. */
+const indentSpacing = (view: EditorView, indent: string) =>
+  (indentWidth(view, indent) - textWidth(view, indent)) / indent.length;
+const CHECKBOX_PX = 21; // .cm-task-checkbox width + right margin
+
+/**
+ * How far the text of a list line starts from the left edge, given what is drawn before it:
+ * raw syntax on the line being edited, or the bullet/checkbox widgets elsewhere.
+ */
+function listPrefixWidth(view: EditorView, lineText: string, rendered: boolean): number {
+  const m = /^(\s*)((?:[-*+]|\d+[.)])\s+)?(\[[ xX]\]\s+)?/.exec(lineText)!;
+  const [, indent, marker = "", task = ""] = m;
+  const fontPx = parseFloat(getComputedStyle(view.contentDOM).fontSize) || 16;
+  const lead = marker ? indentWidth(view, indent) : textWidth(view, indent);
+  if (!rendered || !marker) return lead + textWidth(view, marker + task);
+  const unordered = /^[-*+]/.test(marker);
+  if (task) return lead + CHECKBOX_PX + textWidth(view, task.slice(3)); // "- " hidden, box drawn
+  if (unordered) return lead + BULLET_EM * fontPx + textWidth(view, marker.slice(1)); // "•" + space
+  return lead + textWidth(view, marker);
+}
+
 function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSet {
   const { state } = view;
   const doc = state.doc;
@@ -80,6 +121,8 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
   };
   const decos: Range<Decoration>[] = [];
   const tree = syntaxTree(state);
+  /** line number -> { pad: where wrapped text starts, lead: width drawn before the text on the first row } */
+  const hanging = new Map<number, { pad: number; lead: number }>();
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -87,6 +130,32 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
       to,
       enter: (node) => {
         const name = node.name;
+        if (name === "ListItem") {
+          const first = doc.lineAt(node.from).number;
+          const last = doc.lineAt(node.to).number;
+          const firstLine = doc.line(first);
+          const itemOffset = listPrefixWidth(view, firstLine.text, !active.has(first));
+          // widen the indentation in front of this item's marker (nested levels step in clearly)
+          const ind = /^[ \t]+(?=(?:[-*+]|\d+[.)])\s)/.exec(firstLine.text);
+          if (ind) {
+            const ls = Math.round(indentSpacing(view, ind[0]) * 10) / 10;
+            decos.push(
+              Decoration.mark({ class: "cm-list-indent", attributes: { style: `letter-spacing: ${ls}px` } }).range(
+                firstLine.from,
+                firstLine.from + ind[0].length,
+              ),
+            );
+          }
+          for (let i = first; i <= last; i++) {
+            const ln = doc.line(i);
+            if (i === first) hanging.set(i, { pad: itemOffset, lead: itemOffset });
+            else if (ln.text.trim()) {
+              // Continuation lines: wrapped rows align with the item's text; the first row keeps its own spaces.
+              const lead = textWidth(view, /^\s*/.exec(ln.text)![0]);
+              hanging.set(i, { pad: Math.max(itemOffset, lead), lead });
+            }
+          }
+        }
         const heading = /^ATXHeading(\d)$/.exec(name);
         if (heading) {
           decos.push(Decoration.line({ class: `cm-h cm-h${heading[1]}` }).range(doc.lineAt(node.from).from));
@@ -229,6 +298,11 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
       if (alias !== undefined) decos.push(hide.range(open, open + targetPart.length + 1));
       decos.push(hide.range(end - 2, end));
     }
+  }
+  for (const [num, { pad, lead }] of hanging) {
+    if (pad <= 0) continue;
+    const r = (n: number) => Math.round(n * 10) / 10;
+    decos.push(Decoration.line({ attributes: { style: `padding-left: ${r(pad)}px; text-indent: -${r(lead)}px` } }).range(doc.line(num).from));
   }
   return Decoration.set(decos, true);
 }

@@ -28,6 +28,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 ## Settings
 
 - `~/Library/Application Support/com.ledge.app/config.json` (`recent` shelves + `settings`). Missing fields fall back to defaults (`Settings::default` in `vault.rs`, `DEFAULT_SETTINGS` in `api.ts`).
+- Development builds use `config-dev.json` in the same folder, so running or self-testing them never changes the installed app's recent shelves or settings.
 
 ## Workspace: panes and tabs (`layout.ts`, `store.ts`, `components/Workspace.tsx`)
 
@@ -44,6 +45,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 - Autosave 400 ms after typing. Saves in flight are tracked so another pane opening the same note waits for them.
 - The same note in two panes: local changes are mirrored to the other views (annotated `remoteChange`, not added to their undo history, not saved twice).
 - Live preview hides Markdown syntax off the active line; frontmatter is parsed as its own block and shown as a Properties table unless the cursor is inside it.
+- Lists, as in Obsidian 1.15: each list line gets `padding-left: N; text-indent: -N` (N measured in the editor's font) so wrapped text lines up under the item's first word; continuation lines align with the item's text. Nested levels step in 2.25em (Obsidian's `--list-indent` = .5625em × 4), by widening the indentation before the marker with `letter-spacing`, so nothing jumps when the cursor enters the line.
 - Callouts (`editor/callouts.ts`): a blockquote starting `> [!type] Title` is drawn as a tinted box in the type's colour with an icon (Obsidian's types and aliases; unknown types look like `note`).
 - Editing keys (`editor/keys.ts`): auto-pairs `( [ { " \``` (not apostrophes), typing a pair/marker with text selected wraps it, ⌘B / ⌘I / ⌘⇧X / ⌘K formatting, ⌘Enter toggles a task, pasting a URL over a selection makes a link. `[[` gives `[[]]` with or without auto-pairing.
 - External edits: on `vault-changed` for the open note, the editor reloads from disk unless it has unsaved edits.
@@ -63,7 +65,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 
 - `force-graph` on a canvas, styled like Obsidian: small grey dots (size grows gently with links), hairline links, grey labels drawn in graph space (they scale with zoom and fade out below ~8 px), accent colour only on hover (hovered node, its links and neighbours; the rest dims). The local graph also fills the current note with the accent.
 - Physics: many-body repulsion, link distance, a gentle centre pull (`forceX`/`forceY`) so unlinked notes stay nearby, and a collision force so labels don't overlap.
-- Node positions are remembered across mounts so graphs don't re-scatter; zoom-to-fit only runs once there are nodes (fitting an empty graph breaks the zoom) and is capped at 3x.
+- Node positions are remembered across mounts so graphs don't re-scatter. Fitting is Ledge's own (`fitTo`): it runs once there are nodes (fitting an empty graph breaks the zoom), measures the nodes' bounds and clamps the zoom to 0.2–2.5, so a note with no links shows one small dot instead of filling the panel.
 - The local graph drops notes that no longer exist as soon as the note list updates.
 
 ## App name and Dock icon
@@ -77,5 +79,6 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 
 ## Dev self-test bridge (`devbridge.rs`, debug builds only)
 
-- With `LEDGE_DEV_DIR` set, the app runs `<dir>/eval.js` in its window and writes the result to `<dir>/result.txt`; `dev_snapshot` saves a PNG via `WKWebView.takeSnapshot`; `dev_focus` brings the window forward (WebKit pauses `requestAnimationFrame` in hidden windows). In dev builds the store is exposed as `window.__ledge`.
+- With `LEDGE_DEV_DIR` set, the app runs `<dir>/eval.js` in its window and writes the result to `<dir>/result.txt`; `dev_snapshot` saves a PNG via `WKWebView.takeSnapshot`; `dev_focus` brings the window forward (WebKit pauses `requestAnimationFrame` in hidden windows). In dev builds the store is exposed as `window.__ledge`, the editors as `window.__ledgeViews`, and the sample shelf path as `window.__ledgeSampleVault`.
+- Self-tests (`scripts/selftest/`) create and delete notes, so `_lib.js` opens the sample shelf first and refuses to run in any other shelf; each test starts from a single pane.
 - Release builds: the commands return an error and nothing is watched.

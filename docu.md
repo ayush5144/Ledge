@@ -73,3 +73,11 @@
 ## 2026-12-02 — Folder clicks like Obsidian
 
 - FileTree.tsx + styles.css: clicking a folder only opens or closes it (no outline, no highlight); the selection ring shows only during keyboard navigation (`.tree.kbd`)
+
+## 2026-12-02 — List hanging indents, lone-note graph fix, safe dev settings
+
+- livePreview.ts: list lines get measured `padding-left`/`text-indent` (wrapped text aligns, checked against Obsidian 1.15's own code) and 2.25em per nesting level (Obsidian's `--list-indent`)
+- GraphCanvas.tsx: own `fitTo` with clamped zoom; a note with no links no longer fills the local graph
+- vault.rs: dev builds use `config-dev.json`; vite.config.ts/main.tsx expose the sample shelf path to self-tests
+- scripts/selftest: `_lib.js` refuses non-sample shelves and starts from one pane; new `lists.js`, `markdown-audit.js`; `graph.js` checks a lone note; `editing.js` targets the right editor
+- docs/architecture.md: Settings, Editor (lists), Graph, Dev self-test bridge; CLAUDE.md: self-tests, Markdown audit; CHECKLIST.md: Phase 3.5 items and measured gaps

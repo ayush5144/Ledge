@@ -24,5 +24,17 @@ const purge = async (path) => {
   if (it) await I("purge_trash", { id: it.id });
   await s().refresh();
 };
+// Safety: self-tests create and delete notes, so they only ever run in the sample shelf.
+if (!s().vault || !s().vault.root.endsWith("/sample-vault")) {
+  await s().openVault(window.__ledgeSampleVault);
+  await wait(800);
+}
+if (!s().vault?.root.endsWith("/sample-vault")) return "FAIL\nnot running: the sample shelf is not open (self-tests never touch other shelves)";
+// Start every test from a single pane (tests run one after another in the same window).
+for (let i = 0; i < 20 && document.querySelectorAll(".pane").length > 1; i++) {
+  const extra = [...document.querySelectorAll(".pane")].slice(1);
+  for (const p of extra) for (const t of p.querySelectorAll(".tab")) t.querySelector(".tab-close")?.click();
+  await wait(100);
+}
 // Animation (graphs, transitions) only runs while the window is visible.
 await I("dev_focus"); await wait(300);

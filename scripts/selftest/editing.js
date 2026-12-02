@@ -9,7 +9,10 @@ const key = (k, opts = {}) => content().dispatchEvent(new KeyboardEvent("keydown
 const text = () => content().innerText.replace(/​/g, "");
 const setDoc = async (t) => { content().focus(); document.execCommand("selectAll"); document.execCommand("insertText", false, t); await wait(80); };
 // The real document text (the screen hides Markdown syntax in live preview).
-const lastLineText = () => { const v = [...window.__ledgeViews.values()][0].view; return v.state.doc.line(v.state.doc.lines).text; };
+const lastLineText = () => {
+  const v = [...window.__ledgeViews.values()].map((x) => x.view).find((v) => v.contentDOM === content());
+  return v.state.doc.line(v.state.doc.lines).text;
+};
 
 await setDoc(""); type("("); await wait(50);
 check("( auto-pairs to ()", lastLineText() === "()", lastLineText());

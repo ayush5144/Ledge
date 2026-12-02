@@ -254,8 +254,11 @@ impl Default for Settings {
     }
 }
 
+/// Development builds keep their own settings and recent shelves, so running or self-testing
+/// them never touches the installed app's (which may point at someone's real notes).
 fn config_path(app: &AppHandle) -> Result<PathBuf> {
-    Ok(app.path().app_config_dir()?.join("config.json"))
+    let name = if cfg!(debug_assertions) { "config-dev.json" } else { "config.json" };
+    Ok(app.path().app_config_dir()?.join(name))
 }
 
 fn load_config(app: &AppHandle) -> Config {

@@ -43,6 +43,24 @@ function readColors() {
 
 const idOf = (end: string | GNode) => (typeof end === "string" ? end : end.id);
 
+/**
+ * Zoom so every node fits, within sensible limits. force-graph's own zoomToFit zooms in without
+ * limit on a single node (a lone note filled the whole local graph with one giant dot).
+ */
+function fitTo(g: ForceGraph<GNode, GLink>, nodes: GNode[], padding = 70) {
+  const placed = nodes.filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
+  if (!placed.length) return;
+  const xs = placed.map((n) => n.x!);
+  const ys = placed.map((n) => n.y!);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Leave room for labels around the outermost nodes.
+  const w = x1 - x0 + 60;
+  const h = y1 - y0 + 60;
+  const k = Math.min((g.width() - padding * 2) / w, (g.height() - padding * 2) / h);
+  g.centerAt((x0 + x1) / 2, (y0 + y1) / 2, 400);
+  g.zoom(Math.max(0.2, Math.min(2.5, k)), 400);
+}
+
 /** Last known node positions, shared by all graphs, so nodes don't re-scatter when a graph remounts or refilters. */
 const positions = new Map<string, { x: number; y: number }>();
 
@@ -94,9 +112,7 @@ export function GraphCanvas({
         // Fitting an empty graph breaks the zoom (it never draws again), so wait for nodes.
         if (needsFit.current && nodes.length) {
           needsFit.current = false;
-          g.zoomToFit(400, 70);
-          // Don't zoom in absurdly far on tiny graphs.
-          if (g.zoom() > 3) g.zoom(3, 0);
+          fitTo(g, nodes);
         }
       });
     graphRef.current = g;

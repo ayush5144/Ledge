@@ -13,6 +13,7 @@ async function start() {
     // Lets the development self-test bridge (src-tauri/src/devbridge.rs) drive the app.
     const { useStore } = await import("./store");
     (window as unknown as { __ledge: typeof useStore }).__ledge = useStore;
+    (window as unknown as { __ledgeSampleVault: string }).__ledgeSampleVault = __SAMPLE_VAULT__;
   }
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
