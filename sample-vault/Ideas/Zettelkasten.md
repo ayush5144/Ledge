@@ -8,5 +8,3 @@ Principles:
 3. Write in your own words
 
 Part of my [[Second Brain]]. #pkm #method
-- asd
-- 

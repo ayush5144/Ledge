@@ -106,3 +106,10 @@
 
 - scripts/selftest/_lib.js: `until()` waits for a condition (keeping the window in front, since macOS pauses painting in hidden windows); graph.js and bullets.js use it — repeat runs had shown rare "0% painted" timing failures, not app bugs
 - CLAUDE.md: no change needed (test names unchanged)
+
+## 2026-12-02 — Quote colour setting; test notes removed from the repo
+
+- styles.css: blockquotes like Obsidian 1.15 (2px bar in `--quote-color`, normal text, no background); api.ts `quoteColor` + `QUOTE_COLORS`; vault.rs `quote_color`; App.tsx applies it; SettingsModal.tsx: Appearance → Quote colour (swatches + custom picker)
+- Fixed a mistake: 16 self-test notes had been committed into sample-vault/ (cleanup raced an autosave); removed them, restored Zettelkasten, Second Brain and Welcome to their intended text
+- scripts/selftest/_lib.js `purge` flushes autosaves first (main.tsx exposes `__ledgeFlush` in dev); .gitignore blocks `sample-vault/**/Selftest*`
+- docs/architecture.md: Settings, Editor (blockquotes), Dev self-test bridge; CLAUDE.md: self-test cleanup; CHECKLIST.md: quote colour

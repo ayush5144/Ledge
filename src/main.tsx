@@ -14,6 +14,8 @@ async function start() {
     const { useStore } = await import("./store");
     (window as unknown as { __ledge: typeof useStore }).__ledge = useStore;
     (window as unknown as { __ledgeSampleVault: string }).__ledgeSampleVault = __SAMPLE_VAULT__;
+    const { editorBridge } = await import("./store");
+    (window as unknown as { __ledgeFlush: () => Promise<void> }).__ledgeFlush = editorBridge.flush;
   }
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>

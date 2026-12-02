@@ -78,7 +78,20 @@ export interface Settings {
   showInlineTitle: boolean;
   deleteTo: "ledge" | "system";
   trashDays: number;
+  /** Blockquote bar colour: "accent", a preset name (see QUOTE_COLORS), or "#rrggbb". */
+  quoteColor: string;
 }
+
+/** Preset blockquote colours (the bar on the left of `>` quotes). */
+export const QUOTE_COLORS: Record<string, string> = {
+  accent: "var(--accent)",
+  grey: "#8e8e93",
+  blue: "#448aff",
+  green: "#08b94e",
+  orange: "#ec7500",
+  red: "#e93147",
+  pink: "#e65aa0",
+};
 
 export interface TrashItem {
   id: string;
@@ -104,6 +117,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showInlineTitle: true,
   deleteTo: "ledge",
   trashDays: 30,
+  quoteColor: "accent",
 };
 
 export const api = {

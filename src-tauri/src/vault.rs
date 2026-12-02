@@ -231,6 +231,8 @@ pub struct Settings {
     pub delete_to: String,
     /// Days to keep items in the Ledge Trash; 0 = forever.
     pub trash_days: u32,
+    /// Blockquote bar colour: "accent", a preset name, or a "#rrggbb" colour.
+    pub quote_color: String,
 }
 
 impl Default for Settings {
@@ -250,6 +252,7 @@ impl Default for Settings {
             show_inline_title: true,
             delete_to: "ledge".into(),
             trash_days: 30,
+            quote_color: "accent".into(),
         }
     }
 }

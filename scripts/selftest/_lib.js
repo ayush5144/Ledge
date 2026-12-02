@@ -29,6 +29,11 @@ const tempNote = async (name, content) => {
   return path;
 };
 const purge = async (path) => {
+  // Save pending edits first (as the app's own delete does), or an autosave right after the
+  // delete writes the note back to disk.
+  await window.__ledgeFlush?.();
+  await wait(100);
+  await s().refresh();
   if (!s().notes.some((n) => n.path === path)) return;
   const it = await I("delete_path", { path });
   if (it) await I("purge_trash", { id: it.id });

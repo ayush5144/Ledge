@@ -28,6 +28,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 ## Settings
 
 - `~/Library/Application Support/com.ledge.app/config.json` (`recent` shelves + `settings`). Missing fields fall back to defaults (`Settings::default` in `vault.rs`, `DEFAULT_SETTINGS` in `api.ts`).
+- Appearance settings are applied as CSS variables in `App.tsx` (`useAppearance`): fonts, line width, and `--quote-color` for the blockquote bar (`quoteColor`: "accent", a preset from `QUOTE_COLORS` in `api.ts`, or a hex colour).
 - Development builds use `config-dev.json` in the same folder, so running or self-testing them never changes the installed app's recent shelves or settings.
 
 ## Workspace: panes and tabs (`layout.ts`, `store.ts`, `components/Workspace.tsx`)
@@ -42,6 +43,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 
 - One CodeMirror 6 view per pane, created once; switching notes swaps `EditorState` (cached per path once fully loaded, so undo and cursor survive).
 - The inline title follows the note whose text is on screen (`shownPath`), committed with `flushSync` just before CodeMirror swaps the text, so title and body always change in the same frame.
+- Blockquotes (`>`), like Obsidian 1.15: a 2px bar in `--quote-color` (accent by default), normal text colour, no background.
 - `---` by position (CommonMark): after a blank line a rule; under a text line it makes that text a heading (setext, underline hidden); on line 1 properties only if closed.
 - Autosave 400 ms after typing. Saves in flight are tracked so another pane opening the same note waits for them.
 - The same note in two panes: local changes are mirrored to the other views (annotated `remoteChange`, not added to their undo history, not saved twice).
@@ -82,5 +84,5 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 ## Dev self-test bridge (`devbridge.rs`, debug builds only)
 
 - With `LEDGE_DEV_DIR` set, the app runs `<dir>/eval.js` in its window and writes the result to `<dir>/result.txt`; `dev_snapshot` saves a PNG via `WKWebView.takeSnapshot`; `dev_focus` brings the window forward (WebKit pauses `requestAnimationFrame` in hidden windows). In dev builds the store is exposed as `window.__ledge`, the editors as `window.__ledgeViews`, and the sample shelf path as `window.__ledgeSampleVault`.
-- Self-tests (`scripts/selftest/`) create and delete notes, so `_lib.js` opens the sample shelf first and refuses to run in any other shelf; each test starts from a single pane.
+- Self-tests (`scripts/selftest/`) create and delete notes, so `_lib.js` opens the sample shelf first and refuses to run in any other shelf; each test starts from a single pane. Their cleanup (`purge`) flushes pending autosaves first (`window.__ledgeFlush`), or a save right after the delete writes the note back; `.gitignore` ignores `sample-vault/**/Selftest*` as a backstop.
 - Release builds: the commands return an error and nothing is watched.

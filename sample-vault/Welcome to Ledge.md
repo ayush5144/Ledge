@@ -1,4 +1,3 @@
-
 # Welcome to Ledge
 
 Ledge keeps your notes as **plain Markdown files** in a folder you own. No lock-in, no cloud required.

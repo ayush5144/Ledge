@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
-import { DEFAULT_SETTINGS, Settings } from "../api";
+import { DEFAULT_SETTINGS, QUOTE_COLORS, Settings } from "../api";
 import { useStore } from "../store";
 import { Icon } from "./Icons";
 
@@ -160,6 +160,27 @@ export function SettingsModal() {
                       {l}
                     </button>
                   ))}
+                </div>
+              </Row>
+              <Row title="Quote colour" desc="The bar beside > quotes.">
+                <div className="swatches">
+                  {Object.entries(QUOTE_COLORS).map(([name, color]) => (
+                    <button
+                      key={name}
+                      className={"swatch" + (settings.quoteColor === name ? " on" : "")}
+                      style={{ background: color }}
+                      title={name[0].toUpperCase() + name.slice(1)}
+                      aria-label={name}
+                      onClick={() => set({ quoteColor: name })}
+                    />
+                  ))}
+                  <label className={"swatch custom" + (settings.quoteColor.startsWith("#") ? " on" : "")} title="Custom colour">
+                    <input
+                      type="color"
+                      value={settings.quoteColor.startsWith("#") ? settings.quoteColor : "#9d8cff"}
+                      onChange={(e) => set({ quoteColor: e.target.value })}
+                    />
+                  </label>
                 </div>
               </Row>
               <Row title="Font size" desc={`${settings.fontSize}px`}>

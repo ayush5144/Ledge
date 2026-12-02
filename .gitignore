@@ -26,3 +26,7 @@ dist-ssr
 # Ledge cache inside vaults
 .ledge/cache/
 sample-vault/.ledge/
+
+# Notes created by the native self-tests (scripts/selftest) must never be committed
+sample-vault/Selftest*
+sample-vault/**/Selftest*

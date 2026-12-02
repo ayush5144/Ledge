@@ -110,6 +110,7 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Lists: hanging indents (wrapped text lines up under the first word) and 2.25em per nesting level, as in Obsidian 1.15
 - [x] Local graph: a note with no links shows one small dot (own zoom-to-fit, clamped)
 - [x] Dev builds keep their own settings (`config-dev.json`); self-tests only run in the sample shelf
+- [x] Blockquote bar like Obsidian (2px accent, normal text) with a Quote colour setting (presets + custom)
 - [ ] Render Markdown tables
 - [ ] Foldable callouts (`[!note]-`)
 - [ ] Measured gaps (markdown-audit, 2026-12-02), not yet rendered: `==highlight==`, math (`$…$`, `$$…$$`), footnotes (`[^1]`), `%% comments %%`, inline HTML, `![[embeds]]`

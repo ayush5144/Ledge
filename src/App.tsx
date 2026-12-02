@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, QUOTE_COLORS } from "./api";
 import { ConfirmDialog, NewShelfHost } from "./components/Dialogs";
 import { DragLabel } from "./components/DragLabel";
 import { FilesPanel } from "./components/FileTree";
@@ -150,7 +150,8 @@ function useAppearance() {
     root.setProperty("--font-text", fonts[settings.fontFamily]);
     root.setProperty("--editor-font-size", settings.fontSize + "px");
     root.setProperty("--line-width", settings.lineWidth + "px");
-  }, [settings.fontFamily, settings.fontSize, settings.lineWidth]);
+    root.setProperty("--quote-color", QUOTE_COLORS[settings.quoteColor] ?? settings.quoteColor);
+  }, [settings.fontFamily, settings.fontSize, settings.lineWidth, settings.quoteColor]);
 }
 
 function useMenuEvents() {
