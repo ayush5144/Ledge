@@ -6,6 +6,7 @@ import React from "react";
 import { Still } from "remotion";
 import { CrocPeek } from "./Crocs";
 import { MarkContext } from "./kit";
+import { WordCroc, WordDG, WordDGCut, WordShelf } from "./Wordmarks";
 
 const Logo: React.FC = () => (
   <MarkContext.Provider value>
@@ -17,5 +18,9 @@ export const Root: React.FC = () => (
   <>
     <Still id="icon" component={CrocPeek} width={1024} height={1024} />
     <Still id="logo" component={Logo} width={1024} height={1024} />
+    <Still id="wm-dg" component={WordDG} width={1400} height={560} />
+    <Still id="wm-croc" component={WordCroc} width={1400} height={560} />
+    <Still id="wm-shelf" component={WordShelf} width={1400} height={560} />
+    <Still id="wm-dg-cut" component={WordDGCut} width={1400} height={560} />
   </>
 );
