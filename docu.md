@@ -113,3 +113,9 @@
 - Fixed a mistake: 16 self-test notes had been committed into sample-vault/ (cleanup raced an autosave); removed them, restored Zettelkasten, Second Brain and Welcome to their intended text
 - scripts/selftest/_lib.js `purge` flushes autosaves first (main.tsx exposes `__ledgeFlush` in dev); .gitignore blocks `sample-vault/**/Selftest*`
 - docs/architecture.md: Settings, Editor (blockquotes), Dev self-test bridge; CLAUDE.md: self-test cleanup; CHECKLIST.md: quote colour
+
+## 2026-12-02 — File tree drag colours fixed
+
+- styles.css: one drag-and-drop block replaces two conflicting ones; the hovered row is a solid `--accent-solid` (#6d5bd0) bar with white text (the violet folder-name rule used to override it, leaving an empty purple bar); the folder keeps its soft tint and violet name
+- scripts/selftest/tree-drag.js: checks the hovered row's text is white
+- docs/architecture.md: Workspace (drag feedback) colours

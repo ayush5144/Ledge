@@ -19,6 +19,7 @@
   --text-faint: #a5a29c;
   --accent: #6d5bd0;
   --accent-soft: rgba(109, 91, 208, 0.12);
+  --accent-solid: #6d5bd0; /* solid fills with white text on them */
   --selection: rgba(109, 91, 208, 0.2);
   --search-match: rgba(255, 200, 0, 0.35);
   --danger: #d44c47;
@@ -53,6 +54,7 @@
     --text-faint: #6b6b68;
     --accent: #9d8cff;
     --accent-soft: rgba(157, 140, 255, 0.16);
+    --accent-solid: #6d5bd0;
     --selection: rgba(157, 140, 255, 0.28);
     --search-match: rgba(255, 200, 0, 0.25);
     --shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -340,10 +342,7 @@ mark { background: var(--search-match); color: inherit; border-radius: 2px; padd
 
 /* ---------- File tree: folders, guides, selection, drag and drop ---------- */
 .tree { outline: none; border-radius: 8px; min-height: 100%; padding: 2px 0 24px; transition: background 0.12s; }
-.tree.drop-root { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .tree-folder { border-radius: 7px; transition: background 0.12s, box-shadow 0.12s; }
-.tree-folder.drop-target { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.tree-folder.drop-target > .tree-row { color: var(--text-strong); }
 .tree-children { position: relative; }
 .tree-children::before {
   content: ""; position: absolute; top: 0; bottom: 4px; left: var(--guide-left);
@@ -598,12 +597,6 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .ctx-code { font-family: var(--font-mono); font-size: 0.92em; background: var(--bg-code); border-radius: 3px; padding: 0 3px; }
 
 /* ---------- Drag and drop (Obsidian-style: soft fill, no borders) ---------- */
-.tree.drop-root { background: var(--accent-soft); box-shadow: none; }
-.tree-folder.drop-target { background: var(--accent-soft); box-shadow: none; border-radius: 7px; }
-.tree-folder.drop-target > .tree-row { color: var(--accent); }
-.tree-folder.drop-target > .tree-row .chev { color: var(--accent); }
-.tree-row.drop-hover, .tree-row.drop-hover.active { background: var(--accent); color: #fff; }
-.tree-row.drop-hover .chev { color: #fff; }
 .drag-label {
   position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none;
   background: #17151d; color: #f2f2f0; border-radius: 8px; padding: 7px 12px 8px;
@@ -662,3 +655,14 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .swatch.on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-strong); }
 .swatch.custom { background: conic-gradient(#e93147, #ec7500, #e0c400, #08b94e, #448aff, #9d8cff, #e65aa0, #e93147); overflow: hidden; }
 .swatch.custom input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* ---------- Drag and drop in the file tree (one block; like Obsidian) ----------
+   The target folder gets a soft tint and a violet name. The row under the pointer is a solid bar
+   in the deeper violet with white text (the light violet was too loud and failed contrast).
+   :not(.drop-hover) keeps the violet name rule from colouring the bar's own text. */
+.tree.drop-root { background: var(--accent-soft); }
+.tree-folder.drop-target { background: var(--accent-soft); border-radius: 7px; }
+.tree-folder.drop-target > .tree-row:not(.drop-hover),
+.tree-folder.drop-target > .tree-row:not(.drop-hover) .chev { color: var(--accent); }
+.tree .tree-row.drop-hover { background: var(--accent-solid); color: #fff; }
+.tree .tree-row.drop-hover .chev { color: #fff; }

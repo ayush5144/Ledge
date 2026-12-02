@@ -9,6 +9,8 @@ const folder = row("Ideas"); const r = folder.getBoundingClientRect();
 const ev = (type) => new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + 20, clientY: r.y + 8 });
 folder.dispatchEvent(ev("dragover")); await wait(120);
 check("whole folder highlighted", folder.parentElement.classList.contains("drop-target"));
+// The row under the pointer is a solid bar with readable white text (it once rendered as an empty bar).
+check("hovered row's name is white on the bar", getComputedStyle(folder.querySelector(".label")).color === "rgb(255, 255, 255)" && folder.classList.contains("drop-hover"), getComputedStyle(folder.querySelector(".label")).color);
 folder.dispatchEvent(ev("drop")); folder.dispatchEvent(new DragEvent("dragend", { bubbles: true })); await wait(600);
 check("note moved into the folder", s().notes.some((n) => n.path === "Ideas/" + path));
 check("highlight cleared", !document.querySelector(".drop-target"));
