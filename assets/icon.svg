@@ -1,56 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2856"/><stop offset="1" stop-color="#110e1d"/></linearGradient>
-  <radialGradient id="glow" cx="0.5" cy="0.36" r="0.5"><stop offset="0" stop-color="#9a88ff" stop-opacity="0.45"/><stop offset="1" stop-color="#9a88ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="pageLight" cx="0.5" cy="0.6" r="0.5"><stop offset="0" stop-color="#efe9ff" stop-opacity="0.55"/><stop offset="1" stop-color="#efe9ff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="pageL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#cfc4ff"/><stop offset="0.18" stop-color="#f3efff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-  <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3b6ff"/><stop offset="0.22" stop-color="#ece6ff"/><stop offset="1" stop-color="#fbfaff"/></linearGradient>
-  <linearGradient id="turn" x1="0" y1="0.2" x2="1" y2="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f1ecff"/><stop offset="1" stop-color="#c9bcff"/></linearGradient>
-  <linearGradient id="turnShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a9c" stop-opacity="0.32"/><stop offset="1" stop-color="#3a2a9c" stop-opacity="0"/></linearGradient>
-  <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#4a37bd"/></linearGradient>
-  <linearGradient id="ledgeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfb0ff"/><stop offset="1" stop-color="#9483f7"/></linearGradient>
-  <linearGradient id="ledgeFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6450df"/><stop offset="1" stop-color="#36268f"/></linearGradient>
-  <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/></filter>
-  <filter id="blur18"><feGaussianBlur stdDeviation="18"/></filter>
-  <filter id="blur8"><feGaussianBlur stdDeviation="8"/></filter>
-  <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
-</defs>
-<g filter="url(#tileShadow)"><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/></g>
-<g clip-path="url(#tile)">
-  <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
-  <!-- light rising from the open pages -->
-  <ellipse cx="512" cy="470" rx="330" ry="190" fill="url(#pageLight)" filter="url(#blur18)"/>
-
-  <!-- the ledge -->
-  <ellipse cx="512" cy="760" rx="330" ry="26" fill="#05030b" opacity="0.55" filter="url(#blur18)"/>
-  <path d="M190,682 L834,682 L806,650 L218,650 Z" fill="url(#ledgeTop)"/>
-  <rect x="190" y="682" width="644" height="52" rx="6" fill="url(#ledgeFront)"/>
-  <path d="M190,682 L834,682" stroke="#ffffff" stroke-opacity="0.65" stroke-width="3"/>
-
-  <!-- shadow of the book on the ledge -->
-  <ellipse cx="512" cy="664" rx="290" ry="14" fill="#2a1d7a" opacity="0.55" filter="url(#blur8)"/>
-
-  <!-- cover, then the page stacks (thickness) -->
-  <path d="M512,662 C432,636 322,630 212,646 L212,634
-           C322,616 432,622 512,648
-           C592,622 702,616 812,634 L812,646
-           C702,630 592,636 512,662 Z" fill="url(#cover)"/>
-  <path d="M512,644 C432,618 322,612 220,630" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.7"/><path d="M512,649 C432,623 322,617 220,635" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.45"/><path d="M512,654 C432,628 322,622 220,640" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.19999999999999996"/><path d="M512,644 C592,618 702,612 804,630" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.7"/><path d="M512,649 C592,623 702,617 804,635" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.45"/><path d="M512,654 C592,628 702,622 804,640" stroke="#d8cfff" stroke-width="4" fill="none" opacity="0.19999999999999996"/>
-
-  <!-- pages -->
-  <path d="M512,640 C432,614 322,608 226,626 L226,406 C322,388 432,398 512,418 Z" fill="url(#pageL)"/>
-  <path d="M512,640 C592,614 702,608 798,626 L798,406 C702,388 592,398 512,418 Z" fill="url(#pageR)"/>
-  <path d="M472,466 C392,452 322,450 270,456" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M472,500 C392,486 322,484 290.2,490" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M472,534 C392,520 322,518 270,524" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M472,568 C392,554 322,552 320.5,558" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M472,602 C392,588 322,586 360.9,592" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/>
-  <path d="M552,466 C632,452 702,450 754,456" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M552,500 C632,486 702,484 733.8,490" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M552,534 C632,520 702,518 754,524" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M552,568 C632,554 702,552 703.5,558" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M552,602 C632,588 702,586 663.1,592" stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/>
-
-  <!-- the page being turned: its shadow on the right page, then the page itself -->
-  <path d="M512,418 C572,420 682,430 774,470 L778,606 C682,596 572,600 512,640 Z" fill="url(#turnShade)"/>
-  <path d="M512,418 C538,350 632,292 726,268 L748,474 C662,486 566,548 512,640 Z" fill="url(#turn)"/>
-  <path d="M726,268 L748,474" stroke="#a796ff" stroke-width="4" stroke-linecap="round"/>
-  <path d="M512,418 C538,350 632,292 726,268" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.9"/>
-
-  <!-- spine -->
-  <path d="M512,420 L512,640" stroke="#9e8ef2" stroke-width="5" stroke-linecap="round"/>
-</g>
-<rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+<defs><clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath></defs>
+<rect x="100" y="112" width="824" height="824" rx="186" fill="#000" opacity="0.28"/>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="#1e1c24"/>
+<g clip-path="url(#tile)"><rect x="196" y="774" width="632" height="26" rx="13" fill="#16141c"/><path d="M206,704 L818,704 L800,678 L224,678 Z" fill="#9d8cff"/><rect x="206" y="704" width="612" height="54" rx="10" fill="#6d5bd0"/><path d="M512,678 C432,652 332,646 224,660 L224,642 L800,642 L800,660 C692,646 592,652 512,678 Z" fill="#6d5bd0"/><path d="M512,656 C432,632 332,628 238,644 L238,382 C332,366 432,374 512,392 Z" fill="#f2f2f0"/><path d="M512,656 C592,632 692,628 786,644 L786,382 C692,366 592,374 512,392 Z" fill="#dcd8e8"/><path d="M468,562 C402,552 342,550 290,554" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M468,596 C402,586 342,584 343.4,588" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M468,630 C402,620 342,618 311.36,622" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M556,562 C622,552 682,550 734,554" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M556,596 C622,586 682,584 680.6,588" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M556,630 C622,620 682,618 712.64,622" stroke="#bfb8d6" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M512,396 L512,654" stroke="#bfb8d6" stroke-width="6" stroke-linecap="round"/><g transform="rotate(-6 512 474)"><g transform="translate(12,16)"><circle cx="402" cy="474" r="91" fill="#cdc7df"/><circle cx="622" cy="474" r="91" fill="#cdc7df"/></g><circle cx="402" cy="474" r="80" fill="#b9adff" stroke="#14121a" stroke-width="22"/><path d="M360.4,464.4 A44.0,44.0 0 0 1 394.0,430.0" stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="622" cy="474" r="80" fill="#b9adff" stroke="#14121a" stroke-width="22"/><path d="M580.4,464.4 A44.0,44.0 0 0 1 614.0,430.0" stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M478,466 Q512,430 546,466" stroke="#14121a" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M698,454 L776,428" stroke="#14121a" stroke-width="16" stroke-linecap="round"/></g><circle cx="770" cy="250" r="22" fill="#9d8cff"/><circle cx="816" cy="284" r="9.24" fill="#9d8cff" opacity="0.7"/></g>
+<rect x="103" y="103" width="818" height="818" rx="183" fill="none" stroke="#2c2935" stroke-width="6"/>
 </svg>

@@ -43,3 +43,10 @@
 - mockups/icons/: four concepts compared at 1024/128/64/32 px (open book, books on a ledge, folding page, book opening)
 - Icons.tsx: shelf glyph is now a line-drawn open book on a ledge
 - CLAUDE.md: icon command and concepts location; CHECKLIST.md and README.md: icon description
+
+## 2026-12-02 — Flat specs icon; Obsidian-style drag feedback
+
+- assets/make_icon.py: new icon, an open book wearing round specs on a ledge with an accent speck; flat app colours, no gradients (smile and folded-specs variants kept in mockups/icons/)
+- New components/DragLabel.tsx: cursor label for drags ("Move into …", split and link actions); FileTree.tsx: hovered-row highlight; styles.css: soft fills instead of borders
+- Icons.tsx: shelf glyph is now a book wearing specs
+- CLAUDE.md: icon description; docs/architecture.md: drag feedback; CHECKLIST.md: icon and drag items

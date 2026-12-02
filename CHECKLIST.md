@@ -90,7 +90,8 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Undo after delete works for folders too (restores from the Ledge Trash)
 - [x] Native self-test bridge (debug builds): run scripts and take snapshots inside the real window; `scripts/selftest/`
 - [x] Fixed: title/body mismatch flash on delete, undo and note switches; graphs blank in the native app; raw YAML on reopened notes; bright toast
-- [x] App icon (open book on a ledge, one page mid-turn) drawn in code, for every platform; same mark in the app
+- [x] App icon: an open book wearing specs on a ledge, flat app colours, drawn in code; same mark in the app
+- [x] Obsidian-style drag feedback: soft folder fill, solid hovered row, cursor label saying what a drop will do
 - [ ] Style `#tags` in the editor; click a tag to search for it
 - [ ] Tags pane with counts; click to search
 - [ ] Daily notes (Cmd+D) with configurable folder and format

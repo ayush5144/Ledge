@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { ConfirmDialog, NewShelfHost } from "./components/Dialogs";
+import { DragLabel } from "./components/DragLabel";
 import { FilesPanel } from "./components/FileTree";
 import { Icon } from "./components/Icons";
 import { QuickSwitcher } from "./components/QuickSwitcher";
@@ -95,6 +96,7 @@ export default function App() {
       {settingsOpen && <SettingsModal />}
       <NewShelfHost />
       <ConfirmDialog />
+      <DragLabel />
       <Toasts />
     </>
   );

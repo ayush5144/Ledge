@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, dirOf, Settings, TreeNode } from "../api";
 import { useStore } from "../store";
 import { ContextMenu, MenuItem } from "./ContextMenu";
+import { endDragLabel, setDragAction, startDragLabel } from "./DragLabel";
 import { Icon } from "./Icons";
 
 const ROOT = ""; // drop target meaning "top level of the shelf"
@@ -121,6 +122,8 @@ export function FileTree() {
   const tree = useMemo(() => sortNodes(rawTree, sortOrder), [rawTree, sortOrder]);
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const [dropDir, setDropDir] = useState<string | null>(null);
+  /** The row under the pointer while dragging (drawn as a solid accent bar). */
+  const [dropRow, setDropRow] = useState<string | null>(null);
   const dragged = useRef<string | null>(null);
   const hoverTimer = useRef<{ path: string; timer: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -147,6 +150,7 @@ export function FileTree() {
 
   const clearDrag = () => {
     setDropDir(null);
+    setDropRow(null);
     if (hoverTimer.current) clearTimeout(hoverTimer.current.timer);
     hoverTimer.current = null;
   };
@@ -194,21 +198,34 @@ export function FileTree() {
     if (!t) {
       e.dataTransfer.dropEffect = "none";
       if (dropDir !== null) setDropDir(null);
+      if (dropRow !== null) setDropRow(null);
+      setDragAction("Can’t move a folder into itself");
       return;
     }
     e.preventDefault();
     e.dataTransfer.dropEffect = dragged.current ? "move" : "copy";
     if (dropDir !== t.dir) setDropDir(t.dir);
+    const rowPath = t.row?.dataset.path ?? null;
+    if (dropRow !== rowPath) setDropRow(rowPath);
+    const folderName = t.dir ? t.dir.split("/").pop() : null;
+    const from = dragged.current ? dirOf(dragged.current) : null;
+    setDragAction(
+      from === t.dir
+        ? null
+        : !dragged.current
+          ? folderName ? `Import into “${folderName}”` : "Import into the shelf"
+          : folderName ? `Move into “${folderName}”` : "Move to the top of the shelf",
+    );
 
     // Hovering a collapsed folder opens it after a moment, like Finder and Obsidian.
-    const rowPath = t.row?.dataset.dir === "true" ? t.row.dataset.path! : null;
-    if (hoverTimer.current?.path !== rowPath) {
+    const folderPath = t.row?.dataset.dir === "true" ? t.row.dataset.path! : null;
+    if (hoverTimer.current?.path !== folderPath) {
       if (hoverTimer.current) clearTimeout(hoverTimer.current.timer);
       hoverTimer.current = null;
-      if (rowPath && !useStore.getState().expanded.has(rowPath)) {
+      if (folderPath && !useStore.getState().expanded.has(folderPath)) {
         hoverTimer.current = {
-          path: rowPath,
-          timer: window.setTimeout(() => useStore.getState().setExpanded(rowPath, true), EXPAND_DELAY),
+          path: folderPath,
+          timer: window.setTimeout(() => useStore.getState().setExpanded(folderPath, true), EXPAND_DELAY),
         };
       }
     }
@@ -216,13 +233,17 @@ export function FileTree() {
 
   const onDragLeave = (e: React.DragEvent) => {
     // Only clear when the pointer actually leaves the tree, not when it crosses child elements.
-    if (!containerRef.current?.contains(e.relatedTarget as Node)) clearDrag();
+    if (!containerRef.current?.contains(e.relatedTarget as Node)) {
+      clearDrag();
+      setDragAction(null);
+    }
   };
 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     const t = targetOf(e);
     clearDrag();
+    endDragLabel();
     const path = e.dataTransfer.getData("text/ledge-path");
     dragged.current = null;
     if (!t) return;
@@ -253,13 +274,8 @@ export function FileTree() {
     e.dataTransfer.setData("text/ledge-path", node.path);
     e.dataTransfer.setData("text/plain", node.name);
     e.dataTransfer.effectAllowed = "copyMove";
-    // A small, clean drag preview instead of a screenshot of the row.
-    const ghost = document.createElement("div");
-    ghost.className = "drag-ghost";
-    ghost.textContent = node.isDir ? node.name : node.name.replace(/\.md$/i, "");
-    document.body.appendChild(ghost);
-    e.dataTransfer.setDragImage(ghost, 12, 14);
-    setTimeout(() => ghost.remove(), 0);
+    // Our own label follows the cursor and says what a drop will do.
+    startDragLabel(e, node.isDir ? node.name : node.name.replace(/\.md$/i, ""), node.isDir ? "folder" : "note");
   };
 
   // ----- keyboard -----
@@ -327,7 +343,7 @@ export function FileTree() {
         </div>
       )}
       {tree.map((n) => (
-        <Row key={n.path} node={n} depth={0} dropDir={dropDir} onMenu={showMenu} onDragStart={onDragStart} />
+        <Row key={n.path} node={n} depth={0} dropDir={dropDir} dropRow={dropRow} onMenu={showMenu} onDragStart={onDragStart} />
       ))}
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
     </div>
@@ -338,11 +354,12 @@ interface RowProps {
   node: TreeNode;
   depth: number;
   dropDir: string | null;
+  dropRow: string | null;
   onMenu: (e: React.MouseEvent, n: TreeNode) => void;
   onDragStart: (e: React.DragEvent, n: TreeNode) => void;
 }
 
-function Row({ node, depth, dropDir, onMenu, onDragStart }: RowProps) {
+function Row({ node, depth, dropDir, dropRow, onMenu, onDragStart }: RowProps) {
   const activePath = useStore((s) => s.activePath);
   const selected = useStore((s) => s.selected);
   const renaming = useStore((s) => s.renaming);
@@ -355,7 +372,8 @@ function Row({ node, depth, dropDir, onMenu, onDragStart }: RowProps) {
       className={
         "tree-row" +
         (activePath === node.path ? " active" : "") +
-        (selected === node.path ? " selected" : "")
+        (selected === node.path ? " selected" : "") +
+        (dropRow === node.path ? " drop-hover" : "")
       }
       data-path={node.path}
       data-dir={node.isDir}
@@ -382,7 +400,7 @@ function Row({ node, depth, dropDir, onMenu, onDragStart }: RowProps) {
       {isOpen && node.children && node.children.length > 0 && (
         <div className="tree-children" style={{ "--guide-left": `${15 + depth * 16}px` } as React.CSSProperties}>
           {node.children.map((c) => (
-            <Row key={c.path} node={c} depth={depth + 1} dropDir={dropDir} onMenu={onMenu} onDragStart={onDragStart} />
+            <Row key={c.path} node={c} depth={depth + 1} dropDir={dropDir} dropRow={dropRow} onMenu={onMenu} onDragStart={onDragStart} />
           ))}
         </div>
       )}

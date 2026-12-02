@@ -1,99 +1,131 @@
-"""Ledge app icon: an open book resting on a ledge, one page mid-turn.
+"""Ledge app icon, drawn in code. Flat colours only (the app's own palette), no gradients.
 
-Run:  python3 assets/make_icon.py   -> writes assets/icon.svg
-Then render to assets/icon.png (1024x1024, see CLAUDE.md) and run `pnpm tauri icon assets/icon.png`.
+Concept: an open book on a ledge wearing round specs (the spine is the nose), with a small
+accent speck. Mockup variants: B rests folded specs on the ledge; "smile" adds a smile
+(not used: too close to Dork's happy nerd).
+
+Run:  python3 assets/make_icon.py            -> assets/icon.svg (variant A)
+      python3 assets/make_icon.py --variants -> mockups/icons/flat-a.svg, flat-b.svg
+Render to assets/icon.png at 1024x1024, then `pnpm tauri icon assets/icon.png` (see CLAUDE.md).
 """
 import os
+import sys
 
-CX = 512          # spine x
-TOP = 418         # page top at the spine
-BASE = 640        # page bottom at the spine
-HALF = 286        # half width of the open book
-DIP = 26          # how much the page edges sag toward the spine
+# The app's palette (styles.css, dark theme)
+TILE = "#1e1c24"        # dark surface with a hint of violet
+TILE_EDGE = "#2c2935"
+ACCENT = "#9d8cff"      # --accent (dark)
+ACCENT_DEEP = "#6d5bd0" # --accent (light)
+INK = "#14121a"         # frames, outlines
+PAPER = "#f2f2f0"       # --text-strong (dark)
+PAPER_SHADE = "#dcd8e8"
+LINE = "#bfb8d6"
+LENS = "#b9adff"        # flat light violet
+PAGE_SHADOW = "#cdc7df" # flat shadow of the specs on the paper
+SHADOW = "#16141c"
 
-def page(side):
-    """One page of the open book. side = -1 (left) or 1 (right)."""
-    x = CX + side * HALF
-    return (f"M{CX},{BASE} C{CX + side * 80},{BASE - DIP} {CX + side * 190},{BASE - DIP - 6} {x},{BASE - 14} "
-            f"L{x},{TOP - 12} C{CX + side * 190},{TOP - DIP - 4} {CX + side * 80},{TOP - DIP + 6} {CX},{TOP} Z")
+CX = 512
 
-def stack(side, dy):
-    x = CX + side * (HALF + 6)
-    return (f"M{CX},{BASE + dy} C{CX + side * 80},{BASE - DIP + dy} {CX + side * 190},{BASE - DIP - 6 + dy} {x},{BASE - 14 + dy}")
-
-def lines(side):
-    out = []
-    for i in range(5):
-        y = TOP + 44 + i * 34
-        x0, x1 = CX + side * 40, CX + side * (HALF - 44)
-        width = [1, 0.9, 1, 0.75, 0.55][i]
-        x1 = CX + side * (40 + (HALF - 84) * width)
-        out.append(f'<path d="M{x0},{y + 4} C{CX + side * 120},{y - 10} {CX + side * 190},{y - 12} {x1},{y - 6}" '
-                   f'stroke="#b6a8f4" stroke-width="10" stroke-linecap="round" fill="none"/>')
-    return "".join(out)
-
-def svg():
-    turn_tip = (CX + 214, 268)
-    turn = (f"M{CX},{TOP} C{CX + 26},{350} {CX + 120},{292} {turn_tip[0]},{turn_tip[1]} "
-            f"L{CX + 236},{474} C{CX + 150},{486} {CX + 54},{548} {CX},{BASE} Z")
+def tile(body):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2856"/><stop offset="1" stop-color="#110e1d"/></linearGradient>
-  <radialGradient id="glow" cx="0.5" cy="0.36" r="0.5"><stop offset="0" stop-color="#9a88ff" stop-opacity="0.45"/><stop offset="1" stop-color="#9a88ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="pageLight" cx="0.5" cy="0.6" r="0.5"><stop offset="0" stop-color="#efe9ff" stop-opacity="0.55"/><stop offset="1" stop-color="#efe9ff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="pageL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#cfc4ff"/><stop offset="0.18" stop-color="#f3efff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-  <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3b6ff"/><stop offset="0.22" stop-color="#ece6ff"/><stop offset="1" stop-color="#fbfaff"/></linearGradient>
-  <linearGradient id="turn" x1="0" y1="0.2" x2="1" y2="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f1ecff"/><stop offset="1" stop-color="#c9bcff"/></linearGradient>
-  <linearGradient id="turnShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a9c" stop-opacity="0.32"/><stop offset="1" stop-color="#3a2a9c" stop-opacity="0"/></linearGradient>
-  <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#4a37bd"/></linearGradient>
-  <linearGradient id="ledgeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfb0ff"/><stop offset="1" stop-color="#9483f7"/></linearGradient>
-  <linearGradient id="ledgeFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6450df"/><stop offset="1" stop-color="#36268f"/></linearGradient>
-  <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/></filter>
-  <filter id="blur18"><feGaussianBlur stdDeviation="18"/></filter>
-  <filter id="blur8"><feGaussianBlur stdDeviation="8"/></filter>
-  <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
-</defs>
-<g filter="url(#tileShadow)"><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/></g>
-<g clip-path="url(#tile)">
-  <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
-  <!-- light rising from the open pages -->
-  <ellipse cx="{CX}" cy="470" rx="330" ry="190" fill="url(#pageLight)" filter="url(#blur18)"/>
-
-  <!-- the ledge -->
-  <ellipse cx="{CX}" cy="760" rx="330" ry="26" fill="#05030b" opacity="0.55" filter="url(#blur18)"/>
-  <path d="M190,682 L834,682 L806,650 L218,650 Z" fill="url(#ledgeTop)"/>
-  <rect x="190" y="682" width="644" height="52" rx="6" fill="url(#ledgeFront)"/>
-  <path d="M190,682 L834,682" stroke="#ffffff" stroke-opacity="0.65" stroke-width="3"/>
-
-  <!-- shadow of the book on the ledge -->
-  <ellipse cx="{CX}" cy="664" rx="290" ry="14" fill="#2a1d7a" opacity="0.55" filter="url(#blur8)"/>
-
-  <!-- cover, then the page stacks (thickness) -->
-  <path d="M{CX},{BASE + 22} C{CX - 80},{BASE - DIP + 22} {CX - 190},{BASE - DIP + 16} {CX - HALF - 14},{BASE + 6} L{CX - HALF - 14},{BASE - 6}
-           C{CX - 190},{BASE - DIP + 2} {CX - 80},{BASE - DIP + 8} {CX},{BASE + 8}
-           C{CX + 80},{BASE - DIP + 8} {CX + 190},{BASE - DIP + 2} {CX + HALF + 14},{BASE - 6} L{CX + HALF + 14},{BASE + 6}
-           C{CX + 190},{BASE - DIP + 16} {CX + 80},{BASE - DIP + 22} {CX},{BASE + 22} Z" fill="url(#cover)"/>
-  {''.join(f'<path d="{stack(s, dy)}" stroke="#d8cfff" stroke-width="4" fill="none" opacity="{0.9 - dy * 0.05}"/>' for s in (-1, 1) for dy in (4, 9, 14))}
-
-  <!-- pages -->
-  <path d="{page(-1)}" fill="url(#pageL)"/>
-  <path d="{page(1)}" fill="url(#pageR)"/>
-  {lines(-1)}
-  {lines(1)}
-
-  <!-- the page being turned: its shadow on the right page, then the page itself -->
-  <path d="M{CX},{TOP} C{CX + 60},{420} {CX + 170},{430} {CX + 262},{470} L{CX + 266},{606} C{CX + 170},{596} {CX + 60},{600} {CX},{BASE} Z" fill="url(#turnShade)"/>
-  <path d="{turn}" fill="url(#turn)"/>
-  <path d="M{turn_tip[0]},{turn_tip[1]} L{CX + 236},474" stroke="#a796ff" stroke-width="4" stroke-linecap="round"/>
-  <path d="M{CX},{TOP} C{CX + 26},350 {CX + 120},292 {turn_tip[0]},{turn_tip[1]}" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.9"/>
-
-  <!-- spine -->
-  <path d="M{CX},{TOP + 2} L{CX},{BASE}" stroke="#9e8ef2" stroke-width="5" stroke-linecap="round"/>
-</g>
-<rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+<defs><clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath></defs>
+<rect x="100" y="112" width="824" height="824" rx="186" fill="#000" opacity="0.28"/>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="{TILE}"/>
+<g clip-path="url(#tile)">{body}</g>
+<rect x="103" y="103" width="818" height="818" rx="183" fill="none" stroke="{TILE_EDGE}" stroke-width="6"/>
 </svg>'''
 
+def ledge(y=700):
+    # flat shelf: top face (accent), front face (deep accent), flat shadow below
+    return (f'<rect x="196" y="{y + 70}" width="632" height="26" rx="13" fill="{SHADOW}"/>'
+            f'<path d="M206,{y} L818,{y} L800,{y - 26} L224,{y - 26} Z" fill="{ACCENT}"/>'
+            f'<rect x="206" y="{y}" width="612" height="54" rx="10" fill="{ACCENT_DEEP}"/>')
+
+def book(top=400, base=650, half=270, dip=24, lines_right=True):
+    """Flat open book: deep cover rim, two flat page tones, a few text lines."""
+    def page(side, inset=0):
+        x = CX + side * (half - inset)
+        return (f"M{CX},{base} C{CX + side * 80},{base - dip} {CX + side * 180},{base - dip - 4} {x},{base - 12} "
+                f"L{x},{top - 10} C{CX + side * 180},{top - dip - 2} {CX + side * 80},{top - dip + 6} {CX},{top} Z")
+    out = []
+    # cover rim peeking below the pages
+    out.append(f'<path d="M{CX},{base + 22} C{CX - 80},{base - dip + 20} {CX - 180},{base - dip + 14} {CX - half - 14},{base + 4} '
+               f'L{CX - half - 14},{base - 14} L{CX + half + 14},{base - 14} L{CX + half + 14},{base + 4} '
+               f'C{CX + 180},{base - dip + 14} {CX + 80},{base - dip + 20} {CX},{base + 22} Z" fill="{ACCENT_DEEP}"/>')
+    out.append(f'<path d="{page(-1)}" fill="{PAPER}"/>')
+    out.append(f'<path d="{page(1)}" fill="{PAPER_SHADE}"/>')
+    for side in (-1, 1):
+        if side == 1 and not lines_right:
+            continue
+        for i, w in enumerate([1, 0.7, 0.88]):
+            y = top + 168 + i * 34
+            x0 = CX + side * 44
+            x1 = CX + side * (44 + (half - 96) * w)
+            out.append(f'<path d="M{x0},{y + 2} C{CX + side * 110},{y - 8} {CX + side * 170},{y - 10} {x1},{y - 6}" '
+                       f'stroke="{LINE}" stroke-width="10" stroke-linecap="round" fill="none"/>')
+    # spine
+    out.append(f'<path d="M{CX},{top + 4} L{CX},{base - 2}" stroke="{LINE}" stroke-width="6" stroke-linecap="round"/>')
+    return "".join(out)
+
+def specs(cx, cy, r=78, gap=34, tilt=-7, folded_arm=True):
+    """Round specs: thick ink frames, flat accent lenses with a white glint, bridge over the nose."""
+    lx, rx = cx - gap - r, cx + gap + r
+    g = [f'<g transform="rotate({tilt} {cx} {cy})">']
+    # flat drop shadow on the pages
+    g.append(f'<g transform="translate(12,16)">'
+             f'<circle cx="{lx}" cy="{cy}" r="{r + 11}" fill="{PAGE_SHADOW}"/><circle cx="{rx}" cy="{cy}" r="{r + 11}" fill="{PAGE_SHADOW}"/></g>')
+    for x in (lx, rx):
+        g.append(f'<circle cx="{x}" cy="{cy}" r="{r}" fill="{LENS}" stroke="{INK}" stroke-width="22"/>')
+        # glint: a small white crescent, flat
+        g.append(f'<path d="M{x - r * 0.52},{cy - r * 0.12} A{r * 0.55},{r * 0.55} 0 0 1 {x - r * 0.1},{cy - r * 0.55}" '
+                 f'stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none"/>')
+    # bridge
+    g.append(f'<path d="M{lx + r - 4},{cy - 8} Q{cx},{cy - 44} {rx - r + 4},{cy - 8}" stroke="{INK}" stroke-width="20" fill="none" stroke-linecap="round"/>')
+    if folded_arm:
+        # one temple arm folded back across the lens, the other sticking out (quirky)
+        # one temple arm sticking out at a jaunty angle
+        g.append(f'<path d="M{rx + r - 4},{cy - 20} L{rx + r + 74},{cy - 46}" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>')
+    g.append('</g>')
+    return "".join(g)
+
+def speck(x, y, r=22):
+    # the speck: a small accent dot with a tiny companion
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{ACCENT}"/><circle cx="{x + 46}" cy="{y + 34}" r="{r * 0.42}" fill="{ACCENT}" opacity="0.7"/>'
+
+def variant_a():
+    """The book wears the specs: the spine is the nose. (No smile: that would be too close to Dork's nerd.)"""
+    body = ledge(704) + book(top=392, base=656, half=274) + specs(CX, 474, r=80, gap=30, tilt=-6) + speck(770, 250)
+    return tile(body)
+
+def variant_a_smile():
+    smile = f'<path d="M{CX - 26},592 Q{CX},614 {CX + 26},592" stroke="{INK}" stroke-width="10" stroke-linecap="round" fill="none"/>'
+    body = ledge(704) + book(top=392, base=656, half=274) + specs(CX, 474, r=80, gap=30, tilt=-6) + smile + speck(770, 250)
+    return tile(body)
+
+def variant_b():
+    """Folded specs resting on the ledge beside a smaller open book."""
+    body = ledge(704)
+    body += f'<g transform="translate(-70,40) scale(0.86)" transform-origin="{CX} 650">' + book(top=380, base=650, half=250) + '</g>'
+    # folded specs lying on the ledge at the right
+    body += (f'<g transform="translate(640,640)">'
+             f'<circle cx="0" cy="0" r="52" fill="{ACCENT}" fill-opacity="0.55" stroke="{INK}" stroke-width="16"/>'
+             f'<circle cx="96" cy="6" r="52" fill="{ACCENT}" fill-opacity="0.55" stroke="{INK}" stroke-width="16"/>'
+             f'<path d="M44,-10 Q48,-30 52,-6" stroke="{INK}" stroke-width="14" fill="none" stroke-linecap="round"/>'
+             f'<path d="M-46,-14 L120,-34" stroke="{INK}" stroke-width="12" stroke-linecap="round"/>'
+             f'<path d="M-30,-30 A40,40 0 0 1 4,-44" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/></g>')
+    body += speck(250, 250)
+    return tile(body)
+
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.svg")
-    open(out, "w").write(svg())
-    print(out)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if "--variants" in sys.argv:
+        out = os.path.join(root, "mockups", "icons")
+        os.makedirs(out, exist_ok=True)
+        open(os.path.join(out, "flat-a.svg"), "w").write(variant_a())
+        open(os.path.join(out, "flat-b.svg"), "w").write(variant_b())
+        open(os.path.join(out, "flat-a-smile.svg"), "w").write(variant_a_smile())
+        print(out)
+    else:
+        path = os.path.join(root, "assets", "icon.svg")
+        open(path, "w").write(variant_a())
+        print(path)

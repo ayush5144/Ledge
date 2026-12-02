@@ -5,6 +5,7 @@ import { useStore } from "../store";
 import { ContextMenu, MenuItem } from "./ContextMenu";
 import { EditorPane } from "./EditorPane";
 import { GraphView } from "./GraphView";
+import { setDragAction, startDragLabel } from "./DragLabel";
 import { Icon } from "./Icons";
 import { TrashView } from "./TrashView";
 
@@ -106,12 +107,16 @@ function PaneView({ pane, pos }: { pane: Pane; pos: Position }) {
     if (isNote && z === "center") {
       // Let the editor handle it (inserts a [[link]]).
       if (zone) setZone(null);
+      setDragAction(tab.kind === "note" ? "Insert a link here" : null);
       return;
     }
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
     if (z !== zone) setZone(z);
+    setDragAction(
+      z === "center" ? "Move to this pane" : z === "left" ? "Split left" : z === "right" ? "Split right" : z === "top" ? "Split up" : "Split down",
+    );
   };
 
   const onDropCapture = (e: React.DragEvent) => {
@@ -206,6 +211,7 @@ function TabBar({ pane, pos }: { pane: Pane; pos: Position }) {
         e.preventDefault();
         e.dataTransfer.dropEffect = types.includes(TAB_MIME) ? "move" : "copy";
         setIndicator(indexAt(e.clientX));
+        setDragAction(types.includes(TAB_MIME) ? "Move tab here" : "Open in a new tab");
       }}
       onDragLeave={(e) => {
         if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setIndicator(null);
@@ -243,6 +249,7 @@ function TabBar({ pane, pos }: { pane: Pane; pos: Position }) {
             draggable
             title={t.path ?? tabTitle(t)}
             onDragStart={(e) => {
+              startDragLabel(e, tabTitle(t), "tab");
               e.dataTransfer.setData(TAB_MIME, t.id);
               if (t.path) e.dataTransfer.setData(PATH_MIME, t.path);
               e.dataTransfer.effectAllowed = "move";

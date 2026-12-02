@@ -35,6 +35,7 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 - All layout changes are pure functions in `layout.ts` (split, close, move tab, move to edge, remap after rename, prune deleted notes); nested splits in the same direction are flattened.
 - The store derives `activePath`/`view` from the active pane's active tab and saves the layout per shelf in `localStorage` (`ledge:layout:<root>`).
 - Dropping a tab or a tree note on a pane edge splits there (capture-phase handlers, so the editor does not insert a link); the centre of an editor inserts a `[[link]]`.
+- Drag feedback (`components/DragLabel.tsx`): the native drag image is hidden and a label follows the cursor saying what a drop will do ("Move into …", "Split right", "Insert a link here"). In the tree, the target folder gets a soft accent fill and the row under the pointer a solid accent bar; pane drop zones are a soft fill, no borders.
 
 ## Editor (`components/EditorPane.tsx`, `editor/`)
 
