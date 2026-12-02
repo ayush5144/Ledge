@@ -50,3 +50,9 @@
 - New components/DragLabel.tsx: cursor label for drags ("Move into …", split and link actions); FileTree.tsx: hovered-row highlight; styles.css: soft fills instead of borders
 - Icons.tsx: shelf glyph is now a book wearing specs
 - CLAUDE.md: icon description; docs/architecture.md: drag feedback; CHECKLIST.md: icon and drag items
+
+## 2026-12-02 — Program named "Ledge"; Dock icon set at startup
+
+- Cargo.toml `[[bin]] name = "Ledge"` and tauri.conf.json `mainBinaryName`: menu bar and Dock show "Ledge", not "ledge"
+- lib.rs `set_dock_icon`: sets the Dock icon from icons/icon.png at startup (dev builds are bare programs and showed a stale icon)
+- docs/architecture.md: Dock icon note

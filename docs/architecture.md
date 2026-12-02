@@ -57,6 +57,11 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 - `force-graph` on a canvas. Node positions are remembered across mounts so graphs don't re-scatter; zoom-to-fit only runs once there are nodes (fitting an empty graph breaks the zoom).
 - The local graph drops notes that no longer exist as soon as the note list updates.
 
+## App name and Dock icon
+
+- The program is named `Ledge` (`[[bin]]` in Cargo.toml, `mainBinaryName` in tauri.conf.json), so macOS shows "Ledge" in the menu bar and Dock.
+- `set_dock_icon` in `lib.rs` sets the Dock icon from `icons/icon.png` at startup, so development builds (bare programs, no app bundle) show the real icon too.
+
 ## Native menu (`menu.rs`)
 
 - Custom items emit a `menu` event with their id; `runCommand` in `App.tsx` handles menu items and keyboard shortcuts with the same ids. Undo/redo are left to the editor.

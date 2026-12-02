@@ -14,6 +14,11 @@ edition = "2024"
 name = "ledge_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# The program is called "Ledge" (capital L): macOS shows this name in the menu bar and Dock.
+[[bin]]
+name = "Ledge"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -46,9 +51,10 @@ strip = true
 [dev-dependencies]
 tempfile = "3.27.0"
 
-# Used only by the development self-test bridge (src/devbridge.rs) to snapshot the window.
+# macOS: the Dock icon (lib.rs) and the development self-test bridge (devbridge.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSData", "NSDictionary", "NSError"] }
-objc2-app-kit = { version = "0.3", features = ["NSImage", "NSBitmapImageRep", "NSImageRep"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSResponder", "NSImage", "NSBitmapImageRep", "NSImageRep"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKSnapshotConfiguration", "block2", "objc2-app-kit"] }

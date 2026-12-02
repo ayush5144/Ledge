@@ -14,6 +14,8 @@ pub fn run() {
         .manage(vault::AppState::default())
         .menu(|app| menu::build(app))
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            set_dock_icon();
             devbridge::start(app.handle().clone());
             Ok(())
         })
@@ -51,4 +53,18 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Ledge");
+}
+
+/// Show Ledge's icon in the Dock. Packaged apps get it from the bundle, but a development
+/// build is a bare program, so macOS would otherwise show a generic or stale icon.
+#[cfg(target_os = "macos")]
+fn set_dock_icon() {
+    use objc2::{AllocAnyThread, MainThreadMarker};
+    use objc2_app_kit::{NSApplication, NSImage};
+    use objc2_foundation::NSData;
+    let Some(mtm) = MainThreadMarker::new() else { return };
+    let data = NSData::with_bytes(include_bytes!("../icons/icon.png"));
+    if let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) {
+        unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(Some(&image)) };
+    }
 }
