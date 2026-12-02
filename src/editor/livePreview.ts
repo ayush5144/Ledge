@@ -109,6 +109,19 @@ function listPrefixWidth(view: EditorView, lineText: string, rendered: boolean):
   return lead + textWidth(view, marker);
 }
 
+/**
+ * List markers render as soon as they are followed by a space, even on the line being typed (like
+ * Obsidian). The raw `- ` / `1. ` / `[ ]` only shows while the cursor is inside the marker itself,
+ * so it can be edited. A marker with no space after it (`-`, `---`, `-5`) stays plain text.
+ */
+function markerShown(state: EditorState, lineFrom: number, lineText: string, focused: boolean): boolean {
+  const m = /^(\s*)((?:[-*+]|\d+[.)])\s+)(\[[ xX]\]\s+)?/.exec(lineText);
+  if (!m) return false;
+  if (!focused) return true;
+  const markerEnd = lineFrom + m[0].length;
+  return !state.selection.ranges.some((r) => r.from < markerEnd && r.to >= lineFrom);
+}
+
 function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSet {
   const { state } = view;
   const doc = state.doc;
@@ -134,7 +147,7 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
           const first = doc.lineAt(node.from).number;
           const last = doc.lineAt(node.to).number;
           const firstLine = doc.line(first);
-          const itemOffset = listPrefixWidth(view, firstLine.text, !active.has(first));
+          const itemOffset = listPrefixWidth(view, firstLine.text, markerShown(state, firstLine.from, firstLine.text, focused));
           // widen the indentation in front of this item's marker (nested levels step in clearly)
           const ind = /^[ \t]+(?=(?:[-*+]|\d+[.)])\s)/.exec(firstLine.text);
           if (ind) {
@@ -212,6 +225,26 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
         if (name === "InlineCode") {
           decos.push(Decoration.mark({ class: "cm-inline-code" }).range(node.from, node.to));
         }
+        if (name === "ListMark" || name === "TaskMarker") {
+          const line = doc.lineAt(node.from);
+          if (!markerShown(state, line.from, line.text, focused)) return;
+          if (name === "TaskMarker") {
+            const checked = /x/i.test(doc.sliceString(node.from, node.to));
+            decos.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
+            if (checked) decos.push(Decoration.mark({ class: "cm-task-done" }).range(node.to, line.to));
+            return;
+          }
+          const text = doc.sliceString(node.from, node.to);
+          if (!/^[-*+]$/.test(text)) return;
+          if (node.node.nextSibling?.name === "Task") {
+            // "- [ ] task": the checkbox replaces the bullet.
+            const end = doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
+            decos.push(hide.range(node.from, end));
+          } else {
+            decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
+          }
+          return;
+        }
         if (isActive(node.from, node.to)) return;
 
         switch (name) {
@@ -245,28 +278,6 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
             decos.push(Decoration.mark({ class: "cm-md-link" }).range(marks[0].to, marks[1].from));
             decos.push(hide.range(marks[1].from, node.to));
             return false;
-          }
-          case "TaskMarker": {
-            const checked = /x/i.test(doc.sliceString(node.from, node.to));
-            decos.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
-            if (checked) {
-              const line = doc.lineAt(node.from);
-              decos.push(Decoration.mark({ class: "cm-task-done" }).range(node.to, line.to));
-            }
-            return;
-          }
-          case "ListMark": {
-            const text = doc.sliceString(node.from, node.to);
-            const next = node.node.nextSibling;
-            if (!/^[-*+]$/.test(text)) return;
-            if (next?.name === "Task") {
-              // "- [ ] task": the checkbox replaces the bullet.
-              const end = doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
-              decos.push(hide.range(node.from, end));
-            } else {
-              decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
-            }
-            return;
           }
           case "HorizontalRule":
             decos.push(Decoration.replace({ widget: new RuleWidget() }).range(node.from, node.to));

@@ -87,3 +87,9 @@
 - styles.css: `.cm-line > * { text-indent: 0 }` — the hanging indent's negative text-indent was inherited by the bullet (inline-block) and drew the dot left of its box (Obsidian 1.15 has the same reset)
 - scripts/selftest/lists.js: now measures the bullet dot itself (top level at 0, nested at 2.25em), not just its box
 - docs/architecture.md: Editor (lists) notes the reset
+
+## 2026-12-02 — List markers render as you type (like Obsidian)
+
+- livePreview.ts: `markerShown` — `- `, `1. ` and `[ ]` render as soon as a space follows, even on the line being typed; raw only while the cursor is inside the marker; a lone `-` / `---` stays text
+- scripts/selftest/bullets.js (new, in run.sh): dash, space, typing, cursor in marker, Enter continuation, task, `---`
+- docs/architecture.md: Editor (lists); CLAUDE.md: self-test list
