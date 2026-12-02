@@ -36,3 +36,10 @@
 - styles.css: dark toast, fade/pop transitions for dialogs, menus and toasts
 - Added CLAUDE.md, docs/architecture.md, docu.config.json and this file
 - CHECKLIST.md: native verification and flash fixes ticked; CONTRIBUTING.md: native self-tests
+
+## 2026-12-02 — New app icon: open book on a ledge
+
+- assets/make_icon.py draws the icon in code (open book on a ledge, one page mid-turn); replaces the stepped-slab icon
+- mockups/icons/: four concepts compared at 1024/128/64/32 px (open book, books on a ledge, folding page, book opening)
+- Icons.tsx: shelf glyph is now a line-drawn open book on a ledge
+- CLAUDE.md: icon command and concepts location; CHECKLIST.md and README.md: icon description

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2752"/><stop offset="1" stop-color="#120f1f"/></linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.38" r="0.55"><stop offset="0" stop-color="#8b78ff" stop-opacity="0.35"/><stop offset="1" stop-color="#8b78ff" stop-opacity="0"/></radialGradient>
+  <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#06040e" flood-opacity="0.55"/></filter>
+  <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+  
+  <linearGradient id="ledgeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdbfff"/><stop offset="1" stop-color="#a593ff"/></linearGradient>
+  <linearGradient id="ledgeFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c58e0"/><stop offset="1" stop-color="#3c2b9c"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e3ff"/></linearGradient>
+  <linearGradient id="paperL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#d9d0ff"/><stop offset="0.25" stop-color="#f6f3ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  <linearGradient id="paperR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d0ff"/><stop offset="0.25" stop-color="#f6f3ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  <linearGradient id="turn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbbfff"/></linearGradient>
+  <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a76f5"/><stop offset="1" stop-color="#4b39b8"/></linearGradient>
+
+</defs>
+<g filter="url(#tileShadow)"><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/></g>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#glow)"/>
+<rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#fff" stroke-opacity="0.08" stroke-width="3"/>
+<g clip-path="url(#tileClip)"><path d="M150,668 L874,668 L844,628 L180,628 Z" fill="url(#ledgeTop)"/><rect x="150" y="668" width="724" height="56" fill="url(#ledgeFront)"/><path d="M150,668 L874,668" stroke="#fff" stroke-opacity="0.6" stroke-width="3"/>
+    <ellipse cx="512" cy="652" rx="250" ry="22" fill="#1a1238" opacity="0.6" filter="url(#blur)"/>
+    <!-- cover -->
+    <path d="M512,640 C452,624 342,622 250,640 L250,652 C342,636 452,638 512,656 C572,638 682,636 774,652 L774,640 C682,622 572,624 512,640 Z" fill="url(#cover)"/>
+    <!-- page stacks -->
+    <path d="M512,632 C442,612 342,610 262,626 L262,640 C342,624 442,626 512,646 Z" fill="#cfc4ff"/>
+    <path d="M512,632 C582,612 682,610 762,626 L762,640 C682,624 582,626 512,646 Z" fill="#cfc4ff"/>
+    <!-- left page -->
+    <path d="M512,630 C442,606 342,604 266,620 L266,420 C342,404 442,406 512,432 Z" fill="url(#paperL)"/>
+    <!-- right page -->
+    <path d="M512,630 C582,606 682,604 758,620 L758,420 C682,404 582,406 512,432 Z" fill="url(#paperR)"/>
+    <!-- text lines -->
+    <path d="M302,460 C362,450 432,452 476,466" stroke="#b9acf5" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.9"/><path d="M302,494 C362,484 432,486 476,500" stroke="#b9acf5" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.9"/><path d="M302,528 C362,518 432,520 476,534" stroke="#b9acf5" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.5"/><path d="M302,562 C362,552 432,554 476,568" stroke="#b9acf5" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.9"/>
+    <!-- page mid-turn (half folded), lifting from the right -->
+    <path d="M512,432 C552,360 642,300 717,290 L730,486 C662,492 572,560 512,630 Z" fill="url(#turn)" opacity="0.97"/>
+    <path d="M717,290 L730,486" stroke="#a593ff" stroke-width="4" stroke-linecap="round"/>
+    <!-- spine -->
+    <path d="M512,432 L512,632" stroke="#a89af0" stroke-width="5"/>
+    </g>
+<clipPath id="tileClip"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+</svg>
