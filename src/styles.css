@@ -30,11 +30,11 @@
   --code-function: #4078f2;
   --code-type: #c18401;
 
-  --graph-node: #9a978f;
+  --graph-node: #8e8e93;
   --graph-node-active: #6d5bd0;
-  --graph-ghost: #cfccc4;
-  --graph-link: rgba(55, 53, 47, 0.16);
-  --graph-label: #37352f;
+  --graph-ghost: #cdcdd1;
+  --graph-link: rgba(40, 40, 45, 0.18);
+  --graph-label: #3a3a3f;
 
   color-scheme: light;
 }
@@ -63,11 +63,11 @@
     --code-function: #61afef;
     --code-type: #e5c07b;
 
-    --graph-node: #8a8a87;
+    --graph-node: #b4b4b8;
     --graph-node-active: #9d8cff;
-    --graph-ghost: #4a4a48;
-    --graph-link: rgba(255, 255, 255, 0.13);
-    --graph-label: #d4d4d2;
+    --graph-ghost: #5a5a5f;
+    --graph-link: rgba(255, 255, 255, 0.16);
+    --graph-label: #dcdcdc;
 
     color-scheme: dark;
   }

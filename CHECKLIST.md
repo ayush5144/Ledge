@@ -50,6 +50,7 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Local graph for the current note (depth 1–3)
 - [x] Filters: search text, show/hide orphans, show/hide ghost nodes
 - [x] Follows the theme; updates live when notes change
+- [x] Obsidian-style look: grey dots, hairline links, zoom-scaled labels, accent only on hover, label spacing
 
 ## Phase 2.5: UX round (from first review)
 - [x] Call a notes folder a "shelf" in the UI (code still says `vault`)

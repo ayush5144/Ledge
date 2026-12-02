@@ -1,3 +1,4 @@
+import { forceCollide, forceX, forceY } from "d3-force";
 import ForceGraph from "force-graph";
 import { useEffect, useRef } from "react";
 import { GraphData, GraphNode } from "../api";
@@ -17,7 +18,7 @@ interface Props {
   data: GraphData;
   activeId?: string | null;
   onOpen: (node: GNode) => void;
-  /** Always show labels (local graph) instead of only when zoomed in. */
+  /** Local graph: labels never fade out and the current note is filled with the accent. */
   alwaysLabels?: boolean;
   nodeScale?: number;
   repel?: number;
@@ -51,8 +52,8 @@ export function GraphCanvas({
   onOpen,
   alwaysLabels = false,
   nodeScale = 1,
-  repel = 120,
-  linkDistance = 50,
+  repel = 220,
+  linkDistance = 60,
   fitKey,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export function GraphCanvas({
       .nodeRelSize(1)
       .autoPauseRedraw(false)
       .cooldownTicks(200)
-      .linkWidth((l) => (isHighlighted(l) ? 1.6 : 1))
+      .linkWidth((l) => (isHighlighted(l) ? 1.4 : 0.7))
       .linkColor((l) => (isHighlighted(l) ? colors.current.active : colors.current.link))
       .nodeCanvasObject((node, ctx, scale) => drawNode(node, ctx, scale))
       .nodePointerAreaPaint((node, color, ctx) => {
@@ -93,7 +94,9 @@ export function GraphCanvas({
         // Fitting an empty graph breaks the zoom (it never draws again), so wait for nodes.
         if (needsFit.current && nodes.length) {
           needsFit.current = false;
-          g.zoomToFit(400, 60);
+          g.zoomToFit(400, 70);
+          // Don't zoom in absurdly far on tiny graphs.
+          if (g.zoom() > 3) g.zoom(3, 0);
         }
       });
     graphRef.current = g;
@@ -118,46 +121,51 @@ export function GraphCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Highlights follow the hovered node only (like Obsidian); nothing is highlighted at rest.
   function isHighlighted(l: GLink) {
-    const h = hover.current.id ?? props.current.activeId;
+    const h = hover.current.id;
     return !!h && (idOf(l.source) === h || idOf(l.target) === h);
   }
 
+  /** Node radius in graph units: small, growing gently with the number of links. */
   function radius(n: GNode) {
-    return (3 + Math.sqrt(n.degree) * 1.4) * props.current.nodeScale;
+    return (4.5 + Math.sqrt(n.degree) * 0.8) * props.current.nodeScale;
   }
 
   function drawNode(n: GNode, ctx: CanvasRenderingContext2D, scale: number) {
     const c = colors.current;
     const { id: hoverId, neighbours } = hover.current;
-    const active = props.current.activeId;
-    const focus = hoverId ?? null;
-    const dimmed = focus !== null && n.id !== focus && !neighbours.has(n.id);
+    const local = props.current.alwaysLabels;
+    const isHover = n.id === hoverId;
+    const related = hoverId !== null && (isHover || neighbours.has(n.id));
+    const dimmed = hoverId !== null && !related;
+    const isCurrent = local && n.id === props.current.activeId;
     const r = radius(n);
 
-    ctx.globalAlpha = dimmed ? 0.2 : 1;
+    ctx.globalAlpha = dimmed ? 0.25 : 1;
     ctx.beginPath();
     ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI);
-    ctx.fillStyle = n.id === active || n.id === focus ? c.active : n.ghost ? c.ghost : c.node;
+    ctx.fillStyle = isHover || isCurrent ? c.active : n.ghost ? c.ghost : c.node;
     ctx.fill();
-    if (n.id === active) {
-      ctx.lineWidth = 2 / scale;
-      ctx.strokeStyle = c.active;
-      ctx.beginPath();
-      ctx.arc(n.x!, n.y!, r + 3 / scale + 1, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
 
-    const showLabel =
-      props.current.alwaysLabels || scale > 1.4 || n.id === focus || n.id === active || (focus !== null && neighbours.has(n.id));
-    if (showLabel) {
-      const size = Math.max(11 / scale, 2);
-      ctx.font = `${n.id === focus ? 600 : 400} ${size}px ${c.font}`;
+    // Labels live in graph space, so they grow and shrink with the zoom, and fade out when tiny.
+    // Text about 1.6x the dot size, as in Obsidian; fades out below ~8px on screen.
+    const base = 7.5;
+    const onScreen = base * scale;
+    let alpha = Math.min(1, Math.max(0, (onScreen - 8) / 4));
+    let size = base;
+    if (local) {
+      size = Math.max(base, 10.5 / scale);
+      alpha = 1;
+    }
+    if (related) alpha = 1;
+    if (alpha > 0.02) {
+      ctx.font = `${isHover ? 600 : 400} ${related && !local ? Math.max(size, 11 / scale) : size}px ${c.font}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.fillStyle = c.label;
-      ctx.globalAlpha = dimmed ? 0.15 : n.ghost ? 0.6 : 0.9;
-      ctx.fillText(n.title, n.x!, n.y! + r + 3 / scale);
+      ctx.globalAlpha = alpha * (dimmed ? 0.2 : n.ghost ? 0.55 : 0.9);
+      ctx.fillText(n.title, n.x!, n.y! + r + 3);
     }
     ctx.globalAlpha = 1;
   }
@@ -189,8 +197,13 @@ export function GraphCanvas({
   useEffect(() => {
     const g = graphRef.current;
     if (!g) return;
-    (g.d3Force("charge") as any)?.strength(-repel);
+    (g.d3Force("charge") as any)?.strength(-repel).distanceMax(700);
     (g.d3Force("link") as any)?.distance(linkDistance);
+    // A gentle pull to the middle keeps unlinked notes floating nearby (Obsidian's centre force).
+    g.d3Force("x", forceX(0).strength(0.07) as any);
+    g.d3Force("y", forceY(0).strength(0.07) as any);
+    // Keep room around each node for its label, so names don't run into each other.
+    g.d3Force("collide", forceCollide(26) as any);
     g.d3ReheatSimulation();
   }, [repel, linkDistance]);
 

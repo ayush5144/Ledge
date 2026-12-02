@@ -54,7 +54,9 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 
 ## Graph (`components/GraphCanvas.tsx`)
 
-- `force-graph` on a canvas. Node positions are remembered across mounts so graphs don't re-scatter; zoom-to-fit only runs once there are nodes (fitting an empty graph breaks the zoom).
+- `force-graph` on a canvas, styled like Obsidian: small grey dots (size grows gently with links), hairline links, grey labels drawn in graph space (they scale with zoom and fade out below ~8 px), accent colour only on hover (hovered node, its links and neighbours; the rest dims). The local graph also fills the current note with the accent.
+- Physics: many-body repulsion, link distance, a gentle centre pull (`forceX`/`forceY`) so unlinked notes stay nearby, and a collision force so labels don't overlap.
+- Node positions are remembered across mounts so graphs don't re-scatter; zoom-to-fit only runs once there are nodes (fitting an empty graph breaks the zoom) and is capped at 3x.
 - The local graph drops notes that no longer exist as soon as the note list updates.
 
 ## App name and Dock icon

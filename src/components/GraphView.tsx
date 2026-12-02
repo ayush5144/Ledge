@@ -4,7 +4,7 @@ import { useStore } from "../store";
 import { GNode, GraphCanvas } from "./GraphCanvas";
 import { Icon } from "./Icons";
 
-const SETTINGS_KEY = "ledge:graph-settings";
+const SETTINGS_KEY = "ledge:graph-settings-v2";
 
 interface Settings {
   showOrphans: boolean;
@@ -14,7 +14,7 @@ interface Settings {
   linkDistance: number;
 }
 
-const DEFAULTS: Settings = { showOrphans: true, showGhosts: true, nodeScale: 1, repel: 120, linkDistance: 50 };
+const DEFAULTS: Settings = { showOrphans: true, showGhosts: true, nodeScale: 1, repel: 220, linkDistance: 60 };
 
 /** Load the vault graph and reload it whenever the vault changes. */
 export function useGraphData() {
@@ -106,11 +106,11 @@ export function GraphView() {
         </label>
         <label className="slider">
           Repel force
-          <input type="range" min={20} max={400} step={10} value={settings.repel} onChange={(e) => update({ repel: +e.target.value })} />
+          <input type="range" min={40} max={700} step={10} value={settings.repel} onChange={(e) => update({ repel: +e.target.value })} />
         </label>
         <label className="slider">
           Link distance
-          <input type="range" min={10} max={200} step={5} value={settings.linkDistance} onChange={(e) => update({ linkDistance: +e.target.value })} />
+          <input type="range" min={20} max={250} step={5} value={settings.linkDistance} onChange={(e) => update({ linkDistance: +e.target.value })} />
         </label>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span className="graph-stats">

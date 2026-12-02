@@ -75,8 +75,8 @@ export function RightPanel() {
               activeId={activePath}
               onOpen={openGraphNode}
               alwaysLabels
-              repel={180}
-              linkDistance={40}
+              repel={220}
+              linkDistance={55}
               fitKey={`${activePath}:${depth}`}
             />
           )}

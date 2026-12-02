@@ -56,3 +56,9 @@
 - Cargo.toml `[[bin]] name = "Ledge"` and tauri.conf.json `mainBinaryName`: menu bar and Dock show "Ledge", not "ledge"
 - lib.rs `set_dock_icon`: sets the Dock icon from icons/icon.png at startup (dev builds are bare programs and showed a stale icon)
 - docs/architecture.md: Dock icon note
+
+## 2026-12-02 — Obsidian-style graph
+
+- GraphCanvas.tsx: grey uniform-ish dots, hairline links, zoom-scaled fading labels, accent only on hover; centre and collision forces (d3-force); no ring on the current note
+- GraphView.tsx: new defaults (settings key v2); styles.css: graph colours for light and dark
+- docs/architecture.md: Graph section rewritten
