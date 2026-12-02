@@ -1,0 +1,66 @@
+# Architecture
+
+> The code is always the source of truth. This file is only a reference for developers; if it disagrees with the code, follow the code.
+
+## Layers
+
+```
+React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  files on disk
+      ▲                                    │
+      └──────── "vault-changed" events ◀───┘ (watcher, saves)
+```
+
+- **Rust core** owns the disk: reading and writing notes (atomic write via temp file + rename), the file watcher, the SQLite index, the trash, settings and the native menu.
+- **UI** owns presentation and editing state. It never touches files directly.
+
+## Shelf on disk
+
+- Any folder of `.md` files. Ledge adds `<shelf>/.ledge/` with a `.gitignore` for `cache/` and `trash/`.
+- `.ledge/cache/index.db`: SQLite index (notes, links, tags, FTS5 full text). Rebuilt from the files by an incremental mtime scan on open and after watcher events.
+- `.ledge/trash/<id>/<name>` + `<id>.json`: the Ledge Trash (see below).
+- Hidden files and folders (`.git`, `.obsidian`, `node_modules`, …) are ignored.
+
+## Index and links (`index.rs`, `parse.rs`)
+
+- Parsed per note: YAML frontmatter, `[[wikilinks]]` (with `|alias`, `#heading`), Markdown links to `.md` files, `#tags` (body and frontmatter). Code blocks and inline code are masked first.
+- Links are stored by key and resolved at query time: exact path, then file name (shortest path wins), then path suffix. Unresolved links become ghost nodes in the graph.
+
+## Settings
+
+- `~/Library/Application Support/com.ledge.app/config.json` (`recent` shelves + `settings`). Missing fields fall back to defaults (`Settings::default` in `vault.rs`, `DEFAULT_SETTINGS` in `api.ts`).
+
+## Workspace: panes and tabs (`layout.ts`, `store.ts`, `components/Workspace.tsx`)
+
+- The layout is a tree: `Split { dir: row | column, children, sizes }` with `Pane { tabs, activeTab }` leaves. Tabs are `note`, `graph`, `trash` or `empty`, each with its own back/forward history.
+- All layout changes are pure functions in `layout.ts` (split, close, move tab, move to edge, remap after rename, prune deleted notes); nested splits in the same direction are flattened.
+- The store derives `activePath`/`view` from the active pane's active tab and saves the layout per shelf in `localStorage` (`ledge:layout:<root>`).
+- Dropping a tab or a tree note on a pane edge splits there (capture-phase handlers, so the editor does not insert a link); the centre of an editor inserts a `[[link]]`.
+
+## Editor (`components/EditorPane.tsx`, `editor/`)
+
+- One CodeMirror 6 view per pane, created once; switching notes swaps `EditorState` (cached per path once fully loaded, so undo and cursor survive).
+- The inline title follows the note whose text is on screen (`shownPath`), so title and body always change in the same frame.
+- Autosave 400 ms after typing. Saves in flight are tracked so another pane opening the same note waits for them.
+- The same note in two panes: local changes are mirrored to the other views (annotated `remoteChange`, not added to their undo history, not saved twice).
+- Live preview hides Markdown syntax off the active line; frontmatter is parsed as its own block and shown as a Properties table unless the cursor is inside it.
+- External edits: on `vault-changed` for the open note, the editor reloads from disk unless it has unsaved edits.
+
+## Trash (`trash.rs`, `components/TrashView.tsx`)
+
+- Default: deleting moves the item to `.ledge/trash/<id>/` with metadata (original path, time, note count). Setting `deleteTo: "system"` uses the OS trash instead.
+- Restore puts it back at the original path (or `name (restored)` if taken), recreating folders. Items older than `trashDays` (default 30, 0 = never) are purged when the shelf opens.
+- Undo after a delete restores from the trash, so it works for folders too.
+
+## Graph (`components/GraphCanvas.tsx`)
+
+- `force-graph` on a canvas. Node positions are remembered across mounts so graphs don't re-scatter; zoom-to-fit only runs once there are nodes (fitting an empty graph breaks the zoom).
+- The local graph drops notes that no longer exist as soon as the note list updates.
+
+## Native menu (`menu.rs`)
+
+- Custom items emit a `menu` event with their id; `runCommand` in `App.tsx` handles menu items and keyboard shortcuts with the same ids. Undo/redo are left to the editor.
+
+## Dev self-test bridge (`devbridge.rs`, debug builds only)
+
+- With `LEDGE_DEV_DIR` set, the app runs `<dir>/eval.js` in its window and writes the result to `<dir>/result.txt`; `dev_snapshot` saves a PNG via `WKWebView.takeSnapshot`; `dev_focus` brings the window forward (WebKit pauses `requestAnimationFrame` in hidden windows). In dev builds the store is exposed as `window.__ledge`.
+- Release builds: the commands return an error and nothing is watched.

@@ -21,6 +21,12 @@ pnpm test                      # frontend unit tests (Vitest)
 cd src-tauri && cargo test     # Rust unit tests
 ```
 
+### Checking the real app
+
+Browser mode (`pnpm dev`) is quick, but WebKit in the desktop app behaves differently. For UI changes,
+run the native self-tests: start the app with `LEDGE_DEV_DIR=/tmp/ledge-dev pnpm tauri dev`, then
+`scripts/selftest/run.sh`. See `docs/architecture.md` (Dev self-test bridge).
+
 ## Pull requests
 
 - Keep each PR focused on one change, and describe what it does and how you tested it.

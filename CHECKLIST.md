@@ -7,7 +7,7 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Write plan (`docs/PLAN.md`) and this checklist
 - [x] MIT license, README, .gitignore
 - [x] Git repository and first commit
-- [ ] Manual test pass of the real desktop app (open/create/rename/delete, external edits)
+- [x] Test pass of the real desktop app (self-tests: delete/undo, panes, tree drag, graph)
 - [x] App metadata: name "Ledge", window size, identifier
 - [x] Sample vault for development (`sample-vault/`)
 - [x] GitHub Actions CI: typecheck, Rust build and tests
@@ -88,6 +88,8 @@ Legend: `[x]` done · `[ ]` to do. Phases are described in `docs/PLAN.md`.
 - [x] Ledge Trash (`.ledge/trash/`): Trash tab with restore, delete permanently, empty trash
 - [x] Auto-empty after 7/30/90 days or never; option to use the system Trash instead
 - [x] Undo after delete works for folders too (restores from the Ledge Trash)
+- [x] Native self-test bridge (debug builds): run scripts and take snapshots inside the real window; `scripts/selftest/`
+- [x] Fixed: title/body mismatch flash on delete, undo and note switches; graphs blank in the native app; raw YAML on reopened notes; bright toast
 - [x] App icon (stepped ledge with a glowing orb) for macOS, Windows, Linux, iOS and Android; same mark in the app
 - [ ] Style `#tags` in the editor; click a tag to search for it
 - [ ] Tags pane with counts; click to search

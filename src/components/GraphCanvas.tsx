@@ -42,6 +42,9 @@ function readColors() {
 
 const idOf = (end: string | GNode) => (typeof end === "string" ? end : end.id);
 
+/** Last known node positions, shared by all graphs, so nodes don't re-scatter when a graph remounts or refilters. */
+const positions = new Map<string, { x: number; y: number }>();
+
 export function GraphCanvas({
   data,
   activeId,
@@ -85,12 +88,16 @@ export function GraphCanvas({
       })
       .onNodeClick((node) => props.current.onOpen(node))
       .onEngineStop(() => {
-        if (needsFit.current) {
+        const nodes = g.graphData().nodes;
+        for (const n of nodes) if (n.x !== undefined && n.y !== undefined) positions.set(n.id, { x: n.x, y: n.y });
+        // Fitting an empty graph breaks the zoom (it never draws again), so wait for nodes.
+        if (needsFit.current && nodes.length) {
           needsFit.current = false;
-          g.zoomToFit(400, 40);
+          g.zoomToFit(400, 60);
         }
       });
     graphRef.current = g;
+    if (import.meta.env.DEV) ((window as any).__ledgeGraphs ??= new Set()).add(g);
 
     const ro = new ResizeObserver(() => {
       g.width(host.clientWidth).height(host.clientHeight);
@@ -104,6 +111,7 @@ export function GraphCanvas({
       ro.disconnect();
       window.removeEventListener("ledge-theme", onTheme);
       g.pauseAnimation();
+      if (import.meta.env.DEV) (window as any).__ledgeGraphs?.delete(g);
       g._destructor();
       graphRef.current = null;
     };
@@ -161,8 +169,11 @@ export function GraphCanvas({
     const old = new Map(g.graphData().nodes.map((n) => [n.id, n]));
     const nodes: GNode[] = data.nodes.map((n) => {
       const prev = old.get(n.id);
-      return prev ? Object.assign(prev, n) : { ...n };
+      if (prev) return Object.assign(prev, n);
+      const known = positions.get(n.id);
+      return known ? { ...n, x: known.x, y: known.y } : { ...n };
     });
+    if (!old.size && nodes.length) needsFit.current = true;
     const links: GLink[] = data.links.map((l) => ({ source: l.source, target: l.target }));
     const adj = new Map<string, Set<string>>();
     for (const l of data.links) {

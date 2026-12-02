@@ -578,3 +578,17 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .trash-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 .trash-item .btn svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; }
 .icon-btn.danger:hover { color: var(--danger); }
+
+/* ---------- Calmer transitions (no hard flashes) ---------- */
+@keyframes ledge-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ledge-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.overlay { animation: ledge-fade 0.14s ease-out; }
+.dialog, .settings, .switcher { animation: ledge-pop 0.16s ease-out; }
+.menu { animation: ledge-fade 0.08s ease-out; }
+.toast {
+  background: var(--bg-elevated); color: var(--text-strong); border: 1px solid var(--border);
+  animation: ledge-pop 0.18s ease-out;
+}
+.toast button { color: var(--accent); filter: none; }
+.toast button:hover { background: var(--accent-soft); }
+.ctx-code { font-family: var(--font-mono); font-size: 0.92em; background: var(--bg-code); border-radius: 3px; padding: 0 3px; }

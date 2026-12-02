@@ -9,6 +9,11 @@ async function start() {
     const { installMockBackend } = await import("./dev/mockBackend");
     installMockBackend();
   }
+  if (import.meta.env.DEV) {
+    // Lets the development self-test bridge (src-tauri/src/devbridge.rs) drive the app.
+    const { useStore } = await import("./store");
+    (window as unknown as { __ledge: typeof useStore }).__ledge = useStore;
+  }
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <App />

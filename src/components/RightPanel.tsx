@@ -43,10 +43,17 @@ export function RightPanel() {
     api.backlinks(activePath).then(setBacklinks).catch(() => setBacklinks([]));
   }, [activePath, revision]);
 
-  const local = useMemo(
-    () => (activePath ? neighbourhood(graph, activePath, depth) : { nodes: [], links: [] }),
-    [graph, activePath, depth],
-  );
+  const notes = useStore((s) => s.notes);
+  const local = useMemo(() => {
+    if (!activePath) return { nodes: [], links: [] };
+    // The note list updates a moment before the graph data; drop notes that no longer exist right away.
+    const exists = new Set(notes.map((n) => n.path));
+    const live = {
+      nodes: graph.nodes.filter((n) => n.ghost || exists.has(n.id)),
+      links: graph.links.filter((l) => (exists.has(l.source) || l.source.startsWith("ghost:")) && (exists.has(l.target) || l.target.startsWith("ghost:"))),
+    };
+    return neighbourhood(live, activePath, depth);
+  }, [graph, notes, activePath, depth]);
 
   return (
     <>
@@ -62,7 +69,7 @@ export function RightPanel() {
           </div>
         </div>
         <div className="local-graph">
-          {activePath && (
+          {(
             <GraphCanvas
               data={local}
               activeId={activePath}
@@ -95,20 +102,26 @@ export function RightPanel() {
   );
 }
 
-/** Show [[Target|alias]] as styled link text instead of raw syntax. */
+/** Show [[Target|alias]] as styled link text and `code` as code, instead of raw syntax. */
 function LinkedText({ text }: { text: string }) {
-  const parts = text.split(/(!?\[\[[^\]]+\]\])/);
+  const clean = text.replace(/^#+\s|^[-*+]\s(\[.\]\s)?|^>\s?/, "");
+  // Split out inline code first, so brackets inside it are not read as links.
+  const chunks = clean.split(/(`[^`]*`)/);
   return (
     <>
-      {parts.map((p, i) => {
-        const m = /^!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(p);
-        return m ? (
-          <span key={i} className="ctx-link">
-            {m[2] ?? m[1].split(/[#^]/)[0]}
-          </span>
-        ) : (
-          <span key={i}>{p.replace(/^#+\s|^[-*+]\s(\[.\]\s)?|^>\s?/, "")}</span>
-        );
+      {chunks.map((chunk, ci) => {
+        if (chunk.startsWith("`") && chunk.endsWith("`") && chunk.length > 1)
+          return <code key={ci} className="ctx-code">{chunk.slice(1, -1)}</code>;
+        return chunk.split(/(!?\[\[[^\]]+\]\])/).map((p, i) => {
+          const m = /^!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(p);
+          return m ? (
+            <span key={`${ci}-${i}`} className="ctx-link">
+              {m[2] ?? m[1].split(/[#^]/)[0]}
+            </span>
+          ) : (
+            <span key={`${ci}-${i}`}>{p.replace(/\*\*|__/g, "")}</span>
+          );
+        });
       })}
     </>
   );

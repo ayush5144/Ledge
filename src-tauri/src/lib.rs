@@ -1,3 +1,4 @@
+mod devbridge;
 mod index;
 mod menu;
 mod parse;
@@ -12,6 +13,10 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .manage(vault::AppState::default())
         .menu(|app| menu::build(app))
+        .setup(|app| {
+            devbridge::start(app.handle().clone());
+            Ok(())
+        })
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             vault::get_settings,
@@ -40,6 +45,9 @@ pub fn run() {
             vault::graph,
             vault::tags,
             vault::resolve_link,
+            devbridge::dev_focus,
+            devbridge::dev_result,
+            devbridge::dev_snapshot,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Ledge");

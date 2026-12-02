@@ -34,6 +34,8 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
   const renamedTo = useRef<string | null>(null);
   const pending = useRef<{ path: string; doc: string; timer: number } | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  /** The note whose text is on screen (lags `path` until the new note has loaded). */
+  const [shownPath, setShownPath] = useState<string | null>(null);
   const [stats, setStats] = useState({ words: 0, chars: 0 });
   const notes = useStore((s) => s.notes);
   const settings = useStore((s) => s.settings);
@@ -161,7 +163,10 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
         renamedTo.current = to;
         pathRef.current = to;
         if (pending.current?.path === from) pending.current.path = to;
-        if (loadedRef.current === from) loadedRef.current = to;
+        if (loadedRef.current === from) {
+          loadedRef.current = to;
+          setShownPath(to);
+        }
         const saved = lastSaved.current.get(from);
         if (saved !== undefined) lastSaved.current.set(to, saved);
       },
@@ -195,7 +200,8 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
       return;
     }
     void flush();
-    if (pathRef.current) {
+    // Only remember a note's editor state once it has fully loaded.
+    if (pathRef.current && loadedRef.current === pathRef.current) {
       states.current.set(pathRef.current, view.state);
       if (states.current.size > 30) states.current.delete(states.current.keys().next().value!);
     }
@@ -210,13 +216,15 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
         const live = [...openViews].find(([id, o]) => id !== paneId && o.path() === path)?.[1];
         const text = live ? live.view.state.doc.toString() : disk;
         lastSaved.current.set(path, text);
-        const cached = states.current.get(path);
-        const state =
-          cached && cached.doc.toString() === text ? cached : EditorState.create({ doc: text, extensions });
+        const cachedState = states.current.get(path);
+        const cached = cachedState && cachedState.doc.toString() === text ? cachedState : undefined;
+        const state = cached ?? EditorState.create({ doc: text, extensions });
         loading.current = true;
         view.setState(state);
         loading.current = false;
         loadedRef.current = path;
+        // Title and body change in the same frame, so the old text never shows under the new title.
+        setShownPath(path);
         updateStats(text);
         setSaveState("saved");
         scrollRef.current?.scrollTo({ top: 0 });
@@ -277,9 +285,9 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
   return (
     <>
       <div className="editor-scroll" ref={scrollRef}>
-        {settings.showInlineTitle && h1Title?.toLowerCase() !== titleOf(path).toLowerCase() && (
+        {settings.showInlineTitle && shownPath && h1Title?.toLowerCase() !== titleOf(shownPath).toLowerCase() && (
           <InlineTitle
-            path={path}
+            path={shownPath}
             onDone={() => {
               const view = viewRef.current;
               if (!view) return;

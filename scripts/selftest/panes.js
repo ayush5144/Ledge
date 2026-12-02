@@ -1,0 +1,28 @@
+// Split right, typing syncs between panes, tab dragged to an edge splits, closing tabs merges panes.
+s().openNote("Welcome to Ledge.md"); await wait(700);
+s().split("right"); await wait(1000);
+check("split right gives two panes", document.querySelectorAll(".pane").length === 2);
+const eds = () => [...document.querySelectorAll(".cm-content")];
+eds()[0].focus();
+const sel = window.getSelection(); sel.selectAllChildren(eds()[0].lastElementChild); sel.collapseToEnd();
+document.execCommand("insertText", false, " SELFTESTSYNC");
+await wait(300);
+check("typing shows in both panes", eds().every((e) => e.textContent.includes("SELFTESTSYNC")));
+document.execCommand("undo");
+await wait(500);
+check("text removed again in both panes", eds().every((e) => !e.textContent.includes("SELFTESTSYNC")));
+const panes = [...document.querySelectorAll(".pane")];
+const tab = panes[1].querySelector(".tab.on");
+const target = panes[0].querySelector(".pane-content");
+const r = target.getBoundingClientRect();
+const dt = new DataTransfer();
+tab.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+const ev = (type) => new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + r.width / 2, clientY: r.bottom - 15 });
+target.dispatchEvent(ev("dragover")); await wait(120);
+check("bottom drop zone shown", document.querySelector(".drop-zone.bottom"));
+target.dispatchEvent(ev("drop")); await wait(400);
+check("drop makes a stacked split", document.querySelector(".split.column"));
+for (const p of [...document.querySelectorAll(".pane")].slice(1)) for (const t of p.querySelectorAll(".tab")) t.querySelector(".tab-close")?.click();
+await wait(300);
+check("closing the last tab of a pane removes it", document.querySelectorAll(".pane").length === 1);
+return report();

@@ -1,0 +1,38 @@
+# Docs change log
+
+> The code is always the source of truth. This file is only a reference for developers; if it disagrees with the code, follow the code.
+
+## 2026-12-01 — Project created: Ledge v0.1
+
+- Created docs/PLAN.md and CHECKLIST.md; Tauri 2 + React scaffold, Rust core (parse.rs, index.rs, vault.rs), editor, graph
+- Added README.md, LICENSE (MIT), CI workflow, sample-vault/
+
+## 2026-12-01 — UX round: shelves, settings, drag and drop
+
+- "Vault" renamed to "shelf" in the UI; PLAN.md gained a Terms section
+- Settings, shelf switcher, Properties view, native menu, Finder import, Obsidian-style tree drag and drop
+- CHECKLIST.md: Phase 2.5 added; README.md: shortcuts updated
+
+## 2026-12-01 — Open source prep
+
+- README.md rewritten for the public repo; CONTRIBUTING.md added
+- Commits rewritten to the GitHub noreply address
+
+## 2026-12-01 — Tabs and split panes
+
+- New src/layout.ts (+ layout.test.ts, Vitest), components/Workspace.tsx; store.ts rewritten around the layout
+- README.md: tabs/splits feature and shortcuts; CHECKLIST.md: Phase 3 tab items; CONTRIBUTING.md and CI: `pnpm test`
+
+## 2026-12-01 — Ledge Trash and app icon
+
+- New src-tauri/src/trash.rs, components/TrashView.tsx; delete goes to `.ledge/trash` with restore and auto-empty
+- README.md: Trash feature and icon; CHECKLIST.md: trash and icon items
+
+## 2026-12-02 — Native verification, flash fixes, project docs
+
+- New src-tauri/src/devbridge.rs (debug-only eval, snapshot, focus), scripts/dev-eval.sh, scripts/selftest/ (delete-undo, panes, tree-drag, graph)
+- EditorPane.tsx: title follows the loaded note (no title/body mismatch flash); only fully loaded states are cached (fixes raw YAML on reopened notes)
+- GraphCanvas.tsx: no zoom-to-fit on empty graphs (graphs stayed blank in the native app); positions kept across mounts; RightPanel.tsx: deleted notes leave the local graph at once; backlink snippets render inline code
+- styles.css: dark toast, fade/pop transitions for dialogs, menus and toasts
+- Added CLAUDE.md, docs/architecture.md, docu.config.json and this file
+- CHECKLIST.md: native verification and flash fixes ticked; CONTRIBUTING.md: native self-tests
