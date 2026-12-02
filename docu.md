@@ -101,3 +101,8 @@
 - EditorPane.tsx: `flushSync` commits the inline title before CodeMirror swaps the text (delete-undo self-test caught a one-frame mismatch in 2 of 5 runs; 8 of 8 pass now)
 - scripts/selftest: new `rules.js`; `_lib.js` clears leftover toasts; `delete-undo.js` clicks its own Undo
 - docs/architecture.md: Editor section; CLAUDE.md: self-test list
+
+## 2026-12-02 — Self-tests wait for conditions instead of fixed timers
+
+- scripts/selftest/_lib.js: `until()` waits for a condition (keeping the window in front, since macOS pauses painting in hidden windows); graph.js and bullets.js use it — repeat runs had shown rare "0% painted" timing failures, not app bugs
+- CLAUDE.md: no change needed (test names unchanged)

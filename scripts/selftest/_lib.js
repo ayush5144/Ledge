@@ -8,6 +8,16 @@ const report = () => {
   const failed = checks.filter((c) => !c.ok);
   return (failed.length ? "FAIL" : "PASS") + "\n" + checks.map((c) => `${c.ok ? "ok  " : "FAIL"} ${c.name}${c.detail !== undefined ? "  (" + JSON.stringify(c.detail) + ")" : ""}`).join("\n");
 };
+/** Wait until `fn()` is truthy (or the time runs out), keeping the window in front so it can paint. */
+const until = async (fn, ms = 4000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (fn()) return true;
+    await I("dev_focus");
+    await wait(120);
+  }
+  return !!fn();
+};
 const painted = (sel) => {
   const c = document.querySelector(sel); if (!c) return -1;
   const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0;
