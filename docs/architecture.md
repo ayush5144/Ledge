@@ -41,10 +41,11 @@ React UI (WebView)  ── invoke() ──▶  Rust core (Tauri 2)  ──▶  f
 ## Editor (`components/EditorPane.tsx`, `editor/`)
 
 - One CodeMirror 6 view per pane, created once; switching notes swaps `EditorState` (cached per path once fully loaded, so undo and cursor survive).
-- The inline title follows the note whose text is on screen (`shownPath`), so title and body always change in the same frame.
+- The inline title follows the note whose text is on screen (`shownPath`), committed with `flushSync` just before CodeMirror swaps the text, so title and body always change in the same frame.
+- `---` by position (CommonMark): after a blank line a rule; under a text line it makes that text a heading (setext, underline hidden); on line 1 properties only if closed.
 - Autosave 400 ms after typing. Saves in flight are tracked so another pane opening the same note waits for them.
 - The same note in two panes: local changes are mirrored to the other views (annotated `remoteChange`, not added to their undo history, not saved twice).
-- Live preview hides Markdown syntax off the active line; frontmatter is parsed as its own block and shown as a Properties table unless the cursor is inside it.
+- Live preview hides Markdown syntax off the active line; frontmatter (only when closed by a second `---`, like the indexer) is parsed as its own block and shown as a Properties table unless the cursor is inside it.
 - List markers render as soon as a space follows them (`- `, `1. `, `- [ ] `), even on the line being typed, like Obsidian; the raw marker shows only while the cursor is inside it (`markerShown`).
 - Lists, as in Obsidian 1.15: each list line gets `padding-left: N; text-indent: -N` (N measured in the editor's font) so wrapped text lines up under the item's first word; continuation lines align with the item's text. Nested levels step in 2.25em (Obsidian's `--list-indent` = .5625em × 4), by widening the indentation before the marker with `letter-spacing`, so nothing jumps when the cursor enters the line. Elements inside a line reset `text-indent` to 0 (`.cm-line > *`), or the inherited negative indent pulls bullet dots out of place.
 - Callouts (`editor/callouts.ts`): a blockquote starting `> [!type] Title` is drawn as a tinted box in the type's colour with an icon (Obsidian's types and aliases; unknown types look like `note`).

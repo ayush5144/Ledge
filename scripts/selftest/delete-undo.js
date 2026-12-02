@@ -17,7 +17,7 @@ for (let i = 0; i < 50 && !s().confirm; i++) await wait(20);
 s().confirm?.resolve(true);
 await del; await wait(700);
 check("note moved to the Ledge Trash", !s().notes.some((n) => n.path === path));
-const toast = s().toasts.find((t) => t.action);
+const toast = [...s().toasts].reverse().find((t) => t.action && t.message.includes("Selftest Delete"));
 check("toast offers Undo", !!toast);
 toast?.action.run(); await wait(900);
 run = false;

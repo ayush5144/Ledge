@@ -10,6 +10,12 @@ export const Frontmatter: MarkdownConfig = {
       before: "HorizontalRule",
       parse(cx, line) {
         if (cx.lineStart !== 0 || line.text.trimEnd() !== "---") return false;
+        // Only a *closed* block is frontmatter (the same rule as the Rust indexer, parse.rs).
+        // An unclosed `---` on the first line is an ordinary horizontal rule, so typing `---`
+        // at the top of a note no longer turns the whole note into properties.
+        const input = (cx as unknown as { input: { read(from: number, to: number): string; length: number } }).input;
+        const head = input.read(0, Math.min(input.length, 20000));
+        if (!/^---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.test(head)) return false;
         const start = cx.lineStart;
         const marks = [cx.elt("FrontmatterMark", start, start + 3)];
         while (cx.nextLine()) {
@@ -22,7 +28,6 @@ export const Frontmatter: MarkdownConfig = {
             return true;
           }
         }
-        // Unclosed: treat the rest as frontmatter (matches what is on screen while typing it).
         cx.addElement(cx.elt("Frontmatter", start, cx.prevLineEnd(), marks));
         return true;
       },

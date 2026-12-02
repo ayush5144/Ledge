@@ -652,3 +652,4 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 /* The hanging indent sets a negative text-indent on list lines; it is inherited, so without this
    the bullet dot (an inline-block) was pulled out to the left of its own box. Obsidian has the same rule. */
 .cm-line > * { text-indent: 0; }
+.cm-setext-underline { line-height: 0.6; } /* the hidden ---/=== under a heading takes little space */

@@ -93,3 +93,11 @@
 - livePreview.ts: `markerShown` — `- `, `1. ` and `[ ]` render as soon as a space follows, even on the line being typed; raw only while the cursor is inside the marker; a lone `-` / `---` stays text
 - scripts/selftest/bullets.js (new, in run.sh): dash, space, typing, cursor in marker, Enter continuation, task, `---`
 - docs/architecture.md: Editor (lists); CLAUDE.md: self-test list
+
+## 2026-12-02 — `---` fixes and a one-frame title flash
+
+- frontmatter.ts: only a closed `---` block on line 1 is properties (same rule as parse.rs); an unclosed `---` used to style the whole note as properties (grey, monospaced, looked like a code block)
+- livePreview.ts: text followed by `---`/`===` renders as a heading (CommonMark setext; Obsidian has it too) and hides the underline
+- EditorPane.tsx: `flushSync` commits the inline title before CodeMirror swaps the text (delete-undo self-test caught a one-frame mismatch in 2 of 5 runs; 8 of 8 pass now)
+- scripts/selftest: new `rules.js`; `_lib.js` clears leftover toasts; `delete-undo.js` clicks its own Undo
+- docs/architecture.md: Editor section; CLAUDE.md: self-test list

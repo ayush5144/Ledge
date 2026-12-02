@@ -36,5 +36,7 @@ for (let i = 0; i < 20 && document.querySelectorAll(".pane").length > 1; i++) {
   for (const p of extra) for (const t of p.querySelectorAll(".tab")) t.querySelector(".tab-close")?.click();
   await wait(100);
 }
+// No leftover toasts (an earlier run's "Undo" must never be clicked by this one).
+s().set({ toasts: [] });
 // Animation (graphs, transitions) only runs while the window is visible.
 await I("dev_focus"); await wait(300);

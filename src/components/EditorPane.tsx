@@ -3,6 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { api, titleOf } from "../api";
 import { refreshDecorations } from "../editor/livePreview";
 import { bodyStart } from "../editor/properties";
@@ -220,14 +221,18 @@ export function EditorPane({ paneId, path }: { paneId: string; path: string }) {
         const cachedState = states.current.get(path);
         const cached = cachedState && cachedState.doc.toString() === text ? cachedState : undefined;
         const state = cached ?? EditorState.create({ doc: text, extensions });
+        // Title and body must change in the same frame. React would otherwise commit the title a
+        // moment after CodeMirror swaps the text, and a paint in between showed one note's title over
+        // another's body (caught by the delete-undo self-test). flushSync commits the title now.
+        flushSync(() => {
+          setShownPath(path);
+          updateStats(text);
+          setSaveState("saved");
+        });
         loading.current = true;
         view.setState(state);
         loading.current = false;
         loadedRef.current = path;
-        // Title and body change in the same frame, so the old text never shows under the new title.
-        setShownPath(path);
-        updateStats(text);
-        setSaveState("saved");
         scrollRef.current?.scrollTo({ top: 0 });
         const titleEl = scrollRef.current?.querySelector<HTMLTextAreaElement>(".inline-title");
         // Brand-new empty notes start in the title so you can name them; others in the body.

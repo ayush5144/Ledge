@@ -174,6 +174,20 @@ function build(view: EditorView, info: LinkInfo, focused: boolean): DecorationSe
           decos.push(Decoration.line({ class: `cm-h cm-h${heading[1]}` }).range(doc.lineAt(node.from).from));
           return;
         }
+        // "Text" followed by a line of === or --- is a heading (CommonMark setext; Obsidian does the same).
+        const setext = /^SetextHeading(\d)$/.exec(name);
+        if (setext) {
+          const underline = node.node.getChild("HeaderMark");
+          const lastText = underline ? doc.lineAt(underline.from).number - 1 : doc.lineAt(node.to).number;
+          for (let i = doc.lineAt(node.from).number; i <= lastText; i++) {
+            decos.push(Decoration.line({ class: `cm-h cm-h${setext[1]}` }).range(doc.line(i).from));
+          }
+          if (underline && !isActive(underline.from, underline.to)) {
+            decos.push(Decoration.line({ class: "cm-setext-underline" }).range(doc.lineAt(underline.from).from));
+            decos.push(hide.range(underline.from, underline.to));
+          }
+          return false;
+        }
         if (name === "FencedCode") {
           const first = doc.lineAt(node.from).number;
           const last = doc.lineAt(node.to).number;
